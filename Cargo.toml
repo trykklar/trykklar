@@ -1,5 +1,5 @@
 [workspace]
-members = ["trykklar", "trykklar-examples", "trykklar-pdf", "xtask"]
+members = ["brand", "trykklar", "trykklar-examples", "trykklar-pdf", "xtask"]
 default-members = ["trykklar", "trykklar-pdf", "trykklar-examples"]
 resolver = "3"
 

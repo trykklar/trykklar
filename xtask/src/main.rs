@@ -34,6 +34,8 @@ enum Commands {
     Validate,
     /// Git Config for Contributors
     GitConfig,
+    /// Generate brand assets (exports to brand/assets folder)
+    Brand,
 }
 
 fn main() {
@@ -55,6 +57,7 @@ fn try_main() -> Result<()> {
             tasks::test()?;
         }
         Commands::GitConfig => tasks::gitconfig()?,
+        Commands::Brand => tasks::brand()?,
     }
     Ok(())
 }

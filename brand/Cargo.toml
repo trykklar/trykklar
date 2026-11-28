@@ -1,0 +1,19 @@
+[package]
+name = "trykklar-brand"
+version.workspace = true
+authors.workspace = true
+categories.workspace = true
+edition.workspace = true
+keywords.workspace = true
+license.workspace = true
+publish = false
+repository.workspace = true
+rust-version.workspace = true
+description.workspace = true
+
+[dependencies]
+anyhow = "1.0"
+hayro = "0.9.0"
+hayro-svg = "0.9.0"
+lopdf = { workspace = true }
+trykklar = { workspace = true }

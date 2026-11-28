@@ -3,6 +3,9 @@ target/
 
 *.pdf
 *.ai
+*.svg
+*.png
+brand/assets/
 
 # include tests assets folder files
 !**/tests/assets/*

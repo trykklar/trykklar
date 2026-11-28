@@ -1,8 +1,10 @@
+mod brand;
 mod fmt;
 mod gitconfig;
 mod lint;
 mod test;
 
+pub use brand::brand;
 pub use fmt::fmt;
 pub use gitconfig::gitconfig;
 pub use lint::lint;
