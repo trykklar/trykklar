@@ -233,7 +233,6 @@ fn pdf_to_assets(mut pdf: Pdf, name: &str) -> Result<()> {
 }
 
 fn pdf_to_svg(pdf: &mut Pdf, path: &Path) -> Result<()> {
-    let path = path.with_extension("svg");
     let renderer_pdf = pdf_to_renderer_pdf(pdf)?;
 
     let page = renderer_pdf
@@ -242,10 +241,23 @@ fn pdf_to_svg(pdf: &mut Pdf, path: &Path) -> Result<()> {
         .ok_or(Error::msg("trykklar to hayro pdf conversion failed"))?;
     let cache = RenderCache::new();
     let interpreter_settings = InterpreterSettings::default();
-    let render_settings = SvgRenderSettings::default();
 
-    let svg = convert(page, &cache, &interpreter_settings, &render_settings);
-    std::fs::write(path, svg).unwrap();
+    for (bg_name, bg) in [("white", Some("#ffffff")), ("transparent", None)] {
+        let path = with_suffix(path, &format!("-{}-bg.svg", bg_name));
+        let render_settings = SvgRenderSettings::default();
+        let raw_svg = convert(page, &cache, &interpreter_settings, &render_settings);
+        let svg_start_tag_end = raw_svg
+            .find("<svg")
+            .and_then(|i| raw_svg[i..].find('>').map(|j| i + j + 1))
+            .unwrap();
+        let mut svg = String::new();
+        svg.push_str(&raw_svg[..svg_start_tag_end]);
+        if let Some(bg) = bg {
+            svg.push_str(&format!("<rect width='100%' height='100%' fill='{bg}'/>"));
+        }
+        svg.push_str(&raw_svg[svg_start_tag_end..]);
+        std::fs::write(path, svg).unwrap();
+    }
     Ok(())
 }
 
