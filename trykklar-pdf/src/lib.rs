@@ -23,6 +23,7 @@ pub mod optional_content;
 pub mod page;
 pub mod pattern;
 pub mod pdf;
+pub mod pdfx;
 pub mod resources;
 pub mod stream;
 pub mod text;

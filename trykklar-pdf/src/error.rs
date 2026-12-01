@@ -143,6 +143,9 @@ pub enum Error {
     /// Multiple transformations on same object
     #[error("multiple transformations on same object")]
     MultipleTransformationsOnObject(ObjectId),
+    /// Invalid GTS PDF/X Version
+    #[error("invalid gts pdf/x version")]
+    InvalidGtsPdfxVersion(String),
 }
 
 /// Object type Kind
