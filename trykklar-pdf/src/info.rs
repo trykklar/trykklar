@@ -4,6 +4,7 @@ use crate::codec::{TryFromObject, TryIntoObject};
 use crate::datetime::PdfDate;
 use crate::dict::{self, DictKey, read_optional_field};
 use crate::error::OptionalField;
+use crate::pdfx::GtsPdfxVersion;
 use crate::{Error, Pdf, Result, object_id};
 use lopdf::{Dictionary, Object, decode_text_string, text_string};
 
@@ -75,6 +76,11 @@ impl<'a> Info<'a> {
             None => Ok(Trapped::default()),
             Some(trapped) => trapped,
         }
+    }
+
+    /// Returns the [`GtsPdfxVersion`].
+    pub fn gts_pdfx_version(&self) -> OptionalField<GtsPdfxVersion> {
+        read_optional_field(self.pdf, self.dict)
     }
 }
 
@@ -481,6 +487,27 @@ impl TryIntoObject for Trapped {
     }
 }
 
+impl DictKey for GtsPdfxVersion {
+    const KEY: &'static [u8] = b"GTS_PDFXVersion";
+}
+
+impl TryFromObject<'_> for GtsPdfxVersion {
+    fn try_from_object(
+        _pdf: &'_ Pdf,
+        _id: Option<lopdf::ObjectId>,
+        obj: &'_ Object,
+    ) -> Result<Self> {
+        let val = decode_text_string(obj)?;
+        val.as_str().try_into()
+    }
+}
+
+impl TryIntoObject for GtsPdfxVersion {
+    fn try_into_object(self, _pdf: &mut Pdf) -> Result<Object> {
+        Ok(text_string(self.into()))
+    }
+}
+
 /// Mutation object for an [`Info`] by providing the [`crate::Pdf`] and [`InfoId`].
 pub struct InfoMut<'a> {
     pdf: &'a mut Pdf,
@@ -575,6 +602,13 @@ impl<'a> InfoMut<'a> {
             dict::get_mut(self.id, pdf)
         })
     }
+
+    /// Sets the gts pdf/x version.
+    pub fn set_gts_pdfx_version(&mut self, gts_pdfx_version: GtsPdfxVersion) -> Result<()> {
+        dict::write(gts_pdfx_version, self.pdf, |pdf: &mut Pdf| {
+            dict::get_mut(self.id, pdf)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -649,6 +683,9 @@ mod tests {
         let trapping_info = Trapped::True;
         info_mut.set_trapped(trapping_info)?;
 
+        let gts_pdfx_version = GtsPdfxVersion::X4;
+        info_mut.set_gts_pdfx_version(gts_pdfx_version)?;
+
         // check the updated values
         let info = pdf.info().expect("info should exist here")?;
 
@@ -678,6 +715,11 @@ mod tests {
 
         let trapped = info.trapped().expect("trapped should be valid");
         assert_eq!(trapped, trapping_info);
+
+        let pdfx_version = info
+            .gts_pdfx_version()
+            .expect("gts pdfx version should exist")?;
+        assert_eq!(pdfx_version, gts_pdfx_version);
 
         Ok(())
     }
