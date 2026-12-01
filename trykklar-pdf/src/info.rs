@@ -68,6 +68,14 @@ impl<'a> Info<'a> {
     pub fn mod_date(&self) -> OptionalField<ModDate> {
         read_optional_field(self.pdf, self.dict)
     }
+
+    /// Returns the [`Trapped`]
+    pub fn trapped(&self) -> Result<Trapped> {
+        match read_optional_field(self.pdf, self.dict) {
+            None => Ok(Trapped::default()),
+            Some(trapped) => trapped,
+        }
+    }
 }
 
 impl DictKey for Info<'_> {
@@ -412,6 +420,67 @@ impl TryIntoObject for ModDate {
     }
 }
 
+/// `/Trapped`
+///
+/// ISO 32000-1:2008 Table 317 – Entries in the document information dictionary
+///
+/// > (Optional; PDF 1.3) A name object indicating whether the document has been modified to include
+/// > trapping information.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Trapped {
+    /// `True`
+    ///
+    /// > The document has been fully trapped; no further trapping shall be neede. This shall be the
+    /// > name True, not the boolean value true.
+    True,
+    /// `False`
+    ///
+    /// > The document has not yet been trapped. This shall be the name False, not the boolean value
+    /// > false.
+    False,
+    /// `Unknown`
+    ///
+    /// > Either it is unknown whether the document has been trapped or it has been partly but not
+    /// > yet fully trapped; some additional trapping may still be needed.
+    #[default]
+    Unknown,
+}
+
+impl DictKey for Trapped {
+    const KEY: &'static [u8] = b"Trapped";
+}
+
+impl TryFromObject<'_> for Trapped {
+    fn try_from_object(
+        _pdf: &'_ Pdf,
+        _id: Option<lopdf::ObjectId>,
+        obj: &'_ Object,
+    ) -> Result<Self> {
+        let val = match obj.as_name()? {
+            b"True" => Self::True,
+            b"False" => Self::False,
+            b"Unknown" => Self::Unknown,
+            _ => {
+                return Err(Error::InvalidPdfObject(
+                    "trapped value must be one of True, False or Unknown.",
+                ));
+            }
+        };
+        Ok(val)
+    }
+}
+
+impl TryIntoObject for Trapped {
+    fn try_into_object(self, _pdf: &mut Pdf) -> Result<Object> {
+        let val = match self {
+            Self::True => "True",
+            Self::False => "False",
+            Self::Unknown => "Unknown",
+        };
+        Ok(Object::Name(val.into()))
+    }
+}
+
 /// Mutation object for an [`Info`] by providing the [`crate::Pdf`] and [`InfoId`].
 pub struct InfoMut<'a> {
     pdf: &'a mut Pdf,
@@ -499,6 +568,13 @@ impl<'a> InfoMut<'a> {
             dict::get_mut(self.id, pdf)
         })
     }
+
+    /// Sets the trapping information.
+    pub fn set_trapped(&mut self, trapped: Trapped) -> Result<()> {
+        dict::write(trapped, self.pdf, |pdf: &mut Pdf| {
+            dict::get_mut(self.id, pdf)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -570,6 +646,9 @@ mod tests {
         let mod_date = ModDate::new(pdf_date.clone());
         info_mut.set_mod_date(mod_date)?;
 
+        let trapping_info = Trapped::True;
+        info_mut.set_trapped(trapping_info)?;
+
         // check the updated values
         let info = pdf.info().expect("info should exist here")?;
 
@@ -596,6 +675,9 @@ mod tests {
 
         let mod_date = info.mod_date().expect("mod_date should exist")?;
         assert_eq!(pdf_date, *mod_date.get());
+
+        let trapped = info.trapped().expect("trapped should be valid");
+        assert_eq!(trapped, trapping_info);
 
         Ok(())
     }
