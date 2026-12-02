@@ -146,6 +146,9 @@ pub enum Error {
     /// Invalid GTS PDF/X Version
     #[error("invalid gts pdf/x version")]
     InvalidGtsPdfxVersion(String),
+    /// Invalid GTS PDF/X Conformance
+    #[error("invalid gts pdf/x conformance")]
+    InvalidGtsPdfxConformance(String),
 }
 
 /// Object type Kind

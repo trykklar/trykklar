@@ -66,3 +66,36 @@ impl From<GtsPdfxVersion> for &'static str {
         }
     }
 }
+
+/// PDF/X Conformance
+///
+/// The enum members cover ISO 15930-1:2001.
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GtsPdfxConformance {
+    /// PDF/X-1:2001
+    X1_2001,
+    /// PDF/X-1a:2001
+    X1a_2001,
+}
+
+impl TryFrom<&str> for GtsPdfxConformance {
+    type Error = Error;
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        let val = match value {
+            "PDF/X-1:2001" => Self::X1_2001,
+            "PDF/X-1a:2001" => Self::X1a_2001,
+            v => return Err(Error::InvalidGtsPdfxConformance(v.to_string())),
+        };
+        Ok(val)
+    }
+}
+
+impl From<GtsPdfxConformance> for &'static str {
+    fn from(value: GtsPdfxConformance) -> Self {
+        match value {
+            GtsPdfxConformance::X1_2001 => "PDF/X-1:2001",
+            GtsPdfxConformance::X1a_2001 => "PDF/X-1a:2001",
+        }
+    }
+}
