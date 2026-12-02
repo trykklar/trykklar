@@ -4,7 +4,7 @@ use crate::codec::{TryFromObject, TryIntoObject};
 use crate::datetime::PdfDate;
 use crate::dict::{self, DictKey, read_optional_field};
 use crate::error::OptionalField;
-use crate::pdfx::GtsPdfxVersion;
+use crate::pdfx::{GtsPdfxConformance, GtsPdfxVersion};
 use crate::{Error, Pdf, Result, object_id};
 use lopdf::{Dictionary, Object, decode_text_string, text_string};
 
@@ -80,6 +80,11 @@ impl<'a> Info<'a> {
 
     /// Returns the [`GtsPdfxVersion`].
     pub fn gts_pdfx_version(&self) -> OptionalField<GtsPdfxVersion> {
+        read_optional_field(self.pdf, self.dict)
+    }
+
+    /// Returns the [`GtsPdfxConformance`].
+    pub fn gts_pdfx_conformance(&self) -> OptionalField<GtsPdfxConformance> {
         read_optional_field(self.pdf, self.dict)
     }
 }
@@ -508,6 +513,27 @@ impl TryIntoObject for GtsPdfxVersion {
     }
 }
 
+impl DictKey for GtsPdfxConformance {
+    const KEY: &'static [u8] = b"GTS_PDFXConformance";
+}
+
+impl TryFromObject<'_> for GtsPdfxConformance {
+    fn try_from_object(
+        _pdf: &'_ Pdf,
+        _id: Option<lopdf::ObjectId>,
+        obj: &'_ Object,
+    ) -> Result<Self> {
+        let val = decode_text_string(obj)?;
+        val.as_str().try_into()
+    }
+}
+
+impl TryIntoObject for GtsPdfxConformance {
+    fn try_into_object(self, _pdf: &mut Pdf) -> Result<Object> {
+        Ok(text_string(self.into()))
+    }
+}
+
 /// Mutation object for an [`Info`] by providing the [`crate::Pdf`] and [`InfoId`].
 pub struct InfoMut<'a> {
     pdf: &'a mut Pdf,
@@ -609,6 +635,16 @@ impl<'a> InfoMut<'a> {
             dict::get_mut(self.id, pdf)
         })
     }
+
+    /// Sets the gts pdf/x conformance.
+    pub fn set_gts_pdfx_conformance(
+        &mut self,
+        gts_pdfx_conformance: GtsPdfxConformance,
+    ) -> Result<()> {
+        dict::write(gts_pdfx_conformance, self.pdf, |pdf: &mut Pdf| {
+            dict::get_mut(self.id, pdf)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -683,8 +719,11 @@ mod tests {
         let trapping_info = Trapped::True;
         info_mut.set_trapped(trapping_info)?;
 
-        let gts_pdfx_version = GtsPdfxVersion::X4;
+        let gts_pdfx_version = GtsPdfxVersion::X1_2001;
         info_mut.set_gts_pdfx_version(gts_pdfx_version)?;
+
+        let gts_pdfx_conformance = GtsPdfxConformance::X1a_2001;
+        info_mut.set_gts_pdfx_conformance(gts_pdfx_conformance)?;
 
         // check the updated values
         let info = pdf.info().expect("info should exist here")?;
@@ -720,6 +759,11 @@ mod tests {
             .gts_pdfx_version()
             .expect("gts pdfx version should exist")?;
         assert_eq!(pdfx_version, gts_pdfx_version);
+
+        let pdfx_conformance = info
+            .gts_pdfx_conformance()
+            .expect("gts pdfx conformance should exist")?;
+        assert_eq!(pdfx_conformance, gts_pdfx_conformance);
 
         Ok(())
     }
