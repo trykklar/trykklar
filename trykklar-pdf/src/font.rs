@@ -1,5 +1,5 @@
 //! Fonts
-use crate::codec::{ObjectAsF64, TryFromObject, deref_f64};
+use crate::codec::{TryFromObject, deref_f64};
 use crate::content::TryFromOperands;
 use crate::dict::{DictKey, read_field, read_optional_field};
 use crate::error::{Field, FieldError, FieldExt, OptionalField, OptionalFieldExt, ResultExt};
@@ -900,7 +900,7 @@ impl TryFromObject<'_> for Widths {
         let widths = obj
             .as_array()?
             .iter()
-            .map(|w| pdf.doc().dereference(w)?.1.as_f64())
+            .map(|w| deref_f64(w, pdf))
             .collect::<Result<Vec<_>>>()?;
         Ok(Self(widths))
     }
@@ -931,7 +931,7 @@ impl DictKey for CidDefaultWidth {
 
 impl TryFromObject<'_> for CidDefaultWidth {
     fn try_from_object(_pdf: &Pdf, _id: Option<ObjectId>, obj: &Object) -> Result<Self> {
-        Ok(Self(obj.as_f64()?))
+        Ok(Self(obj.as_float_f64()?))
     }
 }
 

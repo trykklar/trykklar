@@ -218,14 +218,7 @@ impl TryIntoOperation for ModifyCtm {
     fn try_into_operation(&mut self, _resources: &mut ContentResourcesMut) -> Result<Operation> {
         let operator = Self::OPERATOR;
         let Matrix { a, b, c, d, e, f } = self.matrix;
-        let operands = vec![
-            Object::Real(a as f32),
-            Object::Real(b as f32),
-            Object::Real(c as f32),
-            Object::Real(d as f32),
-            Object::Real(e as f32),
-            Object::Real(f as f32),
-        ];
+        let operands = vec![a.into(), b.into(), c.into(), d.into(), e.into(), f.into()];
         Ok(Operation::new(operator, operands))
     }
 }

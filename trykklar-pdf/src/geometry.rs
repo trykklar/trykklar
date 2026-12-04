@@ -5,7 +5,7 @@ use crate::content::TryFromOperands;
 use crate::dict::DictKey;
 use crate::matrix::Matrix;
 use crate::unit::{UserSpace, UserUnit};
-use crate::{Error, Length, ObjectAsF64, Pdf, PhysicalUnit, Result};
+use crate::{Error, Length, Pdf, PhysicalUnit, Result};
 use lopdf::Object;
 use std::f64;
 use std::marker::PhantomData;
@@ -156,8 +156,8 @@ impl<User> TryFromOperands for MoveTo<User> {
         let [x_obj, y_obj] = operands else {
             return Err(Error::InvalidOperands);
         };
-        let x = x_obj.as_f64()?;
-        let y = y_obj.as_f64()?;
+        let x = x_obj.as_float_f64()?;
+        let y = y_obj.as_float_f64()?;
         Ok(Self(Point {
             x: x.try_into()?,
             y: y.try_into()?,
@@ -186,8 +186,8 @@ impl<User> TryFromOperands for LineTo<User> {
         let [x_obj, y_obj] = operands else {
             return Err(Error::InvalidOperands);
         };
-        let x = x_obj.as_f64()?;
-        let y = y_obj.as_f64()?;
+        let x = x_obj.as_float_f64()?;
+        let y = y_obj.as_float_f64()?;
         Ok(Self(Point {
             x: x.try_into()?,
             y: y.try_into()?,
@@ -218,16 +218,16 @@ impl<User> TryFromOperands for CurveTo<User> {
             return Err(Error::InvalidOperands);
         };
         let p1 = Point {
-            x: x1_obj.as_f64()?.try_into()?,
-            y: y1_obj.as_f64()?.try_into()?,
+            x: x1_obj.as_float_f64()?.try_into()?,
+            y: y1_obj.as_float_f64()?.try_into()?,
         };
         let p2 = Point {
-            x: x2_obj.as_f64()?.try_into()?,
-            y: y2_obj.as_f64()?.try_into()?,
+            x: x2_obj.as_float_f64()?.try_into()?,
+            y: y2_obj.as_float_f64()?.try_into()?,
         };
         let p3 = Point {
-            x: x3_obj.as_f64()?.try_into()?,
-            y: y3_obj.as_f64()?.try_into()?,
+            x: x3_obj.as_float_f64()?.try_into()?,
+            y: y3_obj.as_float_f64()?.try_into()?,
         };
         Ok(Self(p1, p2, p3))
     }
@@ -256,12 +256,12 @@ impl<User> TryFromOperands for CurveToControlCurrentTwo<User> {
             return Err(Error::InvalidOperands);
         };
         let p2 = Point {
-            x: x2_obj.as_f64()?.try_into()?,
-            y: y2_obj.as_f64()?.try_into()?,
+            x: x2_obj.as_float_f64()?.try_into()?,
+            y: y2_obj.as_float_f64()?.try_into()?,
         };
         let p3 = Point {
-            x: x3_obj.as_f64()?.try_into()?,
-            y: y3_obj.as_f64()?.try_into()?,
+            x: x3_obj.as_float_f64()?.try_into()?,
+            y: y3_obj.as_float_f64()?.try_into()?,
         };
         Ok(Self(p2, p3))
     }
@@ -290,12 +290,12 @@ impl<User> TryFromOperands for CurveToControlOneThree<User> {
             return Err(Error::InvalidOperands);
         };
         let p1 = Point {
-            x: x1_obj.as_f64()?.try_into()?,
-            y: y1_obj.as_f64()?.try_into()?,
+            x: x1_obj.as_float_f64()?.try_into()?,
+            y: y1_obj.as_float_f64()?.try_into()?,
         };
         let p3 = Point {
-            x: x3_obj.as_f64()?.try_into()?,
-            y: y3_obj.as_f64()?.try_into()?,
+            x: x3_obj.as_float_f64()?.try_into()?,
+            y: y3_obj.as_float_f64()?.try_into()?,
         };
         Ok(Self(p1, p3))
     }
@@ -479,8 +479,8 @@ impl TryFromOperands for Rect<UserSpace> {
         let [x, y, width, height] = operands else {
             return Err(Error::InvalidOperands);
         };
-        let (x, y) = (x.as_f64()?, y.as_f64()?);
-        let (width, height) = (width.as_f64()?, height.as_f64()?);
+        let (x, y) = (x.as_float_f64()?, y.as_float_f64()?);
+        let (width, height) = (width.as_float_f64()?, height.as_float_f64()?);
         Self::try_from([x, y, x + width, y + height])
     }
 }

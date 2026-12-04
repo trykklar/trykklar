@@ -24,18 +24,8 @@ pub(crate) trait TryIntoObject {
     fn try_into_object(self, pdf: &mut Pdf) -> Result<Object>;
 }
 
-pub(crate) trait ObjectAsF64 {
-    fn as_f64(&self) -> Result<f64>;
-}
-
-impl ObjectAsF64 for Object {
-    fn as_f64(&self) -> Result<f64> {
-        Ok(self.as_float()? as f64)
-    }
-}
-
 pub(crate) fn deref_f64<'a>(obj: &'a Object, pdf: &'a Pdf) -> Result<f64> {
-    pdf.doc().dereference(obj)?.1.as_f64()
+    Ok(pdf.doc().dereference(obj)?.1.as_float_f64()?)
 }
 
 pub(crate) fn deref_name<'a>(obj: &'a Object, pdf: &'a Pdf) -> Result<&'a [u8]> {

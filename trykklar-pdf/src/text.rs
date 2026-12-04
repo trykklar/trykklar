@@ -1,7 +1,7 @@
 //! Text
 use crate::codec::TryFromObject;
 use crate::content::TryFromOperands;
-use crate::{Error, ObjectAsF64, Pdf, Result};
+use crate::{Error, Pdf, Result};
 use lopdf::{Object, ObjectId};
 
 /// Text rendering mode
@@ -94,8 +94,8 @@ impl TryFromOperands for MoveText {
         let [x, y] = &operands else {
             return Err(Error::InvalidPdfObject("Td must have two operands"));
         };
-        let tx = x.as_f64()?;
-        let ty = y.as_f64()?;
+        let tx = x.as_float_f64()?;
+        let ty = y.as_float_f64()?;
         Ok(Self { tx, ty })
     }
 }
@@ -131,8 +131,8 @@ impl TryFromOperands for MoveTextSetLeading {
         let [x, y] = &operands else {
             return Err(Error::InvalidPdfObject("TD must have two operands"));
         };
-        let tx = x.as_f64()?;
-        let ty = y.as_f64()?;
+        let tx = x.as_float_f64()?;
+        let ty = y.as_float_f64()?;
         Ok(Self { tx, ty })
     }
 }
@@ -225,7 +225,7 @@ impl ShowText {
                 lopdf::Object::String(bytes, _) => {
                     Ok(TextElement::Text(bytes.clone().into_boxed_slice()))
                 }
-                other => Ok(TextElement::Adjustment(other.as_f64()?)),
+                other => Ok(TextElement::Adjustment(other.as_float_f64()?)),
             })
             .collect::<Result<Vec<_>>>()?;
         Ok(Self {
@@ -272,7 +272,7 @@ impl ShowText {
         Ok(Self {
             elements: Box::new([TextElement::try_from_string_obj(s)?]),
             next_line: true,
-            spacing: Some((aw.as_f64()?, ac.as_f64()?)),
+            spacing: Some((aw.as_float_f64()?, ac.as_float_f64()?)),
         })
     }
 }
@@ -288,7 +288,7 @@ pub struct TextFontSize(f64);
 
 impl TryFromObject<'_> for TextFontSize {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
-        Ok(Self(obj.as_f64()?))
+        Ok(Self(obj.as_float_f64()?))
     }
 }
 
@@ -328,7 +328,7 @@ impl CharSpace {
 
 impl TryFromObject<'_> for CharSpace {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
-        Ok(Self(obj.as_f64()?))
+        Ok(Self(obj.as_float_f64()?))
     }
 }
 
@@ -362,7 +362,7 @@ impl WordSpace {
 
 impl TryFromObject<'_> for WordSpace {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
-        Ok(Self(obj.as_f64()?))
+        Ok(Self(obj.as_float_f64()?))
     }
 }
 
@@ -392,7 +392,7 @@ impl HorizontalScale {
 
 impl TryFromObject<'_> for HorizontalScale {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
-        Ok(Self(obj.as_f64()?))
+        Ok(Self(obj.as_float_f64()?))
     }
 }
 
@@ -426,7 +426,7 @@ impl TextLeading {
 
 impl TryFromObject<'_> for TextLeading {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
-        Ok(Self(obj.as_f64()?))
+        Ok(Self(obj.as_float_f64()?))
     }
 }
 
@@ -455,6 +455,6 @@ impl TextRise {
 
 impl TryFromObject<'_> for TextRise {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
-        Ok(Self(obj.as_f64()?))
+        Ok(Self(obj.as_float_f64()?))
     }
 }

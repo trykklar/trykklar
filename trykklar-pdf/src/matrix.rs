@@ -7,7 +7,7 @@ use crate::content::TryFromOperands;
 use crate::dict::DictKey;
 use crate::geometry::{Point, Rect};
 use crate::unit::UserSpace;
-use crate::{Error, Length, ObjectAsF64, Pdf, Result};
+use crate::{Error, Length, Pdf, Result};
 
 /// Represents an affine transformation matrix.
 ///
@@ -45,12 +45,12 @@ impl TryFromOperands for Matrix {
         };
 
         Ok(Self {
-            a: a.as_f64()?,
-            b: b.as_f64()?,
-            c: c.as_f64()?,
-            d: d.as_f64()?,
-            e: e.as_f64()?,
-            f: f.as_f64()?,
+            a: a.as_float_f64()?,
+            b: b.as_float_f64()?,
+            c: c.as_float_f64()?,
+            d: d.as_float_f64()?,
+            e: e.as_float_f64()?,
+            f: f.as_float_f64()?,
         })
     }
 }

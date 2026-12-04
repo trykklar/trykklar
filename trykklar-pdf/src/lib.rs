@@ -30,7 +30,6 @@ pub mod text;
 pub mod unit;
 pub mod xobject;
 
-pub(crate) use codec::ObjectAsF64;
 pub use color::{Color, ColorSpace, PatternColor};
 pub use content::{ContentWalker, ContentWalkerStep, GraphicsState, Operator, WalkerContext};
 pub use error::{Error, Result};

@@ -6,7 +6,7 @@ use crate::error::FieldExt;
 use crate::geometry::Rect;
 use crate::resources::{ContentResourcesMut, PageResources, ResourcesMut};
 use crate::unit::{UserSpace, UserUnit};
-use crate::{Error, ObjectAsF64, Pdf, PhysicalUnit, Result, object_id};
+use crate::{Error, Pdf, PhysicalUnit, Result, object_id};
 use lopdf::content::Content;
 use lopdf::{Dictionary, Object, ObjectId};
 
@@ -253,7 +253,7 @@ impl TryFromObject<'_> for UserUnit {
 
 impl TryIntoObject for UserUnit {
     fn try_into_object(self, _pdf: &mut Pdf) -> Result<Object> {
-        Ok(Object::Real(self.get() as f32))
+        Ok(Object::Real(self.get()))
     }
 }
 
@@ -301,7 +301,7 @@ impl DictKey for PageRotate {
 
 impl TryFromObject<'_> for PageRotate {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
-        let degrees_f64 = obj.as_f64()?;
+        let degrees_f64 = obj.as_float_f64()?;
         Self::try_from(degrees_f64)
     }
 }
@@ -400,7 +400,7 @@ macro_rules! page_box {
                     self.get()
                         .as_box_slice()
                         .iter()
-                        .map(|&v| Object::Real(v as f32))
+                        .map(|&v| Object::Real(v))
                         .collect(),
                 ))
             }

@@ -9,7 +9,7 @@ use crate::resources::{ContentResources, Resources};
 use crate::text::TextFontSize;
 use crate::unit::UserSpace;
 use crate::xobject::GroupXObject;
-use crate::{Error, GraphicsState, Length, Matrix, ObjectAsF64, Oc, Pdf, Rect, Result, object_id};
+use crate::{Error, GraphicsState, Length, Matrix, Oc, Pdf, Rect, Result, object_id};
 use lopdf::{Object, dictionary};
 
 /// ISO 32000-1:2008 8.4.5 Table 58 – Entries in a Graphics State Parameter Dictionary
@@ -429,7 +429,7 @@ impl TryFromObject<'_> for StrokingAlpha {
         _id: Option<lopdf::ObjectId>,
         obj: &'_ Object,
     ) -> Result<Self> {
-        let op = obj.as_f64()?;
+        let op = obj.as_float_f64()?;
         Ok(Self(op))
     }
 }
@@ -467,7 +467,7 @@ impl TryFromObject<'_> for NonStrokingAlpha {
         _id: Option<lopdf::ObjectId>,
         obj: &'_ Object,
     ) -> Result<Self> {
-        let op = obj.as_f64()?;
+        let op = obj.as_float_f64()?;
         Ok(Self(op))
     }
 }
@@ -508,7 +508,7 @@ impl TryFromObject<'_> for LineWidth {
         _id: Option<lopdf::ObjectId>,
         obj: &'_ lopdf::Object,
     ) -> Result<Self> {
-        let width = obj.as_f64()?;
+        let width = obj.as_float_f64()?;
         Ok(Self(Length::from_raw(width)))
     }
 }
@@ -649,7 +649,7 @@ impl TryFromObject<'_> for MiterLimit {
         _id: Option<lopdf::ObjectId>,
         obj: &'_ Object,
     ) -> Result<Self> {
-        let value = obj.as_f64()?;
+        let value = obj.as_float_f64()?;
         if value < 1. {
             return Err(Error::InvalidPdfObject("miter limit must be >= 1"));
         }
@@ -690,7 +690,7 @@ impl LineDashPattern {
             .as_array()?
             .iter()
             .map(|a| {
-                let val = a.as_f64()?;
+                let val = a.as_float_f64()?;
                 if val < 0. {
                     Err(Error::InvalidPdfObject(
                         "line dash pattern arr element must be nonnegative",
@@ -705,7 +705,7 @@ impl LineDashPattern {
                 "in line dash pattern array at least one element must be non zero",
             ));
         };
-        let dash_phase = Length::from_raw(phase_object.as_f64()?);
+        let dash_phase = Length::from_raw(phase_object.as_float_f64()?);
         Ok(Self {
             dash_array,
             phase: dash_phase,
@@ -830,7 +830,7 @@ impl TryFromObject<'_> for FlatnessTolerance {
         _id: Option<lopdf::ObjectId>,
         obj: &'_ Object,
     ) -> Result<Self> {
-        let value = obj.as_f64()?;
+        let value = obj.as_float_f64()?;
         if value > 0. {
             Ok(Self(value))
         } else {
