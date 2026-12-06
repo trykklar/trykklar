@@ -284,6 +284,14 @@ impl<'a> ContentWalkerStep<'a> {
                 Ok(XObject::Form(_)) => Ok(BBox::default()),
                 Err(e) => Err(e.clone()),
             },
+            Operator::PaintInlineImage(inline_image) => match inline_image {
+                // See the bbox calculation of image xobject above.
+                Ok(_) => match &self.graphics_state.ctm {
+                    Ok(ctm) => self.clip_bbox(&Ok(ctm.transform_rect_bounds(&Rect::UNIT).into())),
+                    Err(e) => Err(e.clone()),
+                },
+                Err(e) => Err(e.clone()),
+            },
             // A shading operator paints at most the entire current clip.
             Operator::PaintShading(sh) => match sh {
                 Ok(shading) => match shading.bbox() {
