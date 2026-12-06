@@ -379,7 +379,7 @@ impl Shading {
             _ => return Err(Error::InvalidPdfObject("Shading must be a dict or stream")),
         };
         let color_space = match read_field_with_fn(pdf, dict, |obj| {
-            ColorSpace::parse_object(obj, content_resources, pdf, 0)
+            ColorSpace::parse_object(obj, content_resources, pdf, 0, false)
         }) {
             // As in the spec defined, Pattern colorspace is not allowed.
             Ok(ColorSpace::Pattern(_)) => {

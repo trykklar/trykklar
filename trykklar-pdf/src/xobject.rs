@@ -449,7 +449,7 @@ impl DictKey for GroupColorSpace {
 
 impl TryFromObject<'_> for GroupColorSpace {
     fn try_from_object(pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
-        let cs = ColorSpace::parse_object(obj, &ContentResources::Empty, pdf, 0);
+        let cs = ColorSpace::parse_object(obj, &ContentResources::Empty, pdf, 0, false);
         if matches!(
             cs,
             Ok(ColorSpace::Lab
@@ -610,7 +610,7 @@ impl SoftMaskImageXObject {
         }
         match dict.get(b"ColorSpace") {
             Ok(cs) => {
-                let cs = ColorSpace::parse_object(cs, &ContentResources::Empty, pdf, 0)?;
+                let cs = ColorSpace::parse_object(cs, &ContentResources::Empty, pdf, 0, false)?;
                 if cs != ColorSpace::DeviceGray {
                     return Err(Error::InvalidPdfObject("soft mask must be DeviceGray"));
                 }
@@ -731,7 +731,7 @@ impl ImageXObject {
             Ok(ImageKind::Mask)
         } else {
             let colorspace = match dict.get(b"ColorSpace") {
-                Ok(cs) => ColorSpace::parse_object(cs, content_resources, pdf, 0),
+                Ok(cs) => ColorSpace::parse_object(cs, content_resources, pdf, 0, false),
                 Err(_) if let Some(ref info) = jpx_info => Ok(info.colorspace.clone()),
                 Err(_) => Err(Error::UndefinedColorSpace),
             };

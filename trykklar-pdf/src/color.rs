@@ -662,7 +662,9 @@ impl ColorSpace {
         let [Object::Name(name)] = operands else {
             return Err(Error::InvalidOperands);
         };
-        cache.get_or_resolve(name, || Self::parse_name(name, content_resources, pdf, 0))
+        cache.get_or_resolve(name, || {
+            Self::parse_name(name, content_resources, pdf, 0, false)
+        })
     }
 
     const MAX_CYCLES: usize = 128;
@@ -672,6 +674,7 @@ impl ColorSpace {
         content_resources: &ContentResources,
         pdf: &Pdf,
         cycle_count: usize,
+        in_inline_image: bool,
     ) -> Result<Self> {
         let cycle_count = cycle_count + 1;
         if cycle_count >= Self::MAX_CYCLES {
@@ -679,8 +682,11 @@ impl ColorSpace {
         }
         let cs = match name {
             b"DeviceGray" => Self::DeviceGray,
+            b"G" if in_inline_image => Self::DeviceGray,
             b"DeviceRGB" => Self::DeviceRgb,
+            b"RGB" if in_inline_image => Self::DeviceRgb,
             b"DeviceCMYK" => Self::DeviceCmyk,
+            b"CMYK" if in_inline_image => Self::DeviceCmyk,
             b"Pattern" => Self::Pattern(None),
             key_name => {
                 for d in content_resources.resource_dictionaries() {
@@ -688,7 +694,13 @@ impl ColorSpace {
                         d.get(b"ColorSpace").and_then(|o| pdf.doc().dereference(o))
                         && let Ok(cs_obj) = cs_dict.get(key_name)
                     {
-                        return Self::parse_object(cs_obj, content_resources, pdf, cycle_count);
+                        return Self::parse_object(
+                            cs_obj,
+                            content_resources,
+                            pdf,
+                            cycle_count,
+                            in_inline_image,
+                        );
                     }
                 }
                 return Err(Error::UndefinedColorSpace);
@@ -702,6 +714,7 @@ impl ColorSpace {
         content_resources: &ContentResources,
         pdf: &Pdf,
         cycle_count: usize,
+        in_inline_image: bool,
     ) -> Result<Self> {
         let cycle_count = cycle_count + 1;
         if cycle_count >= Self::MAX_CYCLES {
@@ -709,7 +722,9 @@ impl ColorSpace {
         }
         let (_, obj) = pdf.doc().dereference(obj)?;
         match obj {
-            Object::Name(name) => Self::parse_name(name, content_resources, pdf, cycle_count),
+            Object::Name(name) => {
+                Self::parse_name(name, content_resources, pdf, cycle_count, in_inline_image)
+            }
             Object::Array(arr) => {
                 let Some(Object::Name(cs_name)) = arr.first() else {
                     return Err(Error::InvalidColorSpace);
@@ -728,14 +743,37 @@ impl ColorSpace {
                         let [_, ref base_obj, ref _hival, ref _lookup] = arr[..] else {
                             return Err(Error::InvalidColorSpace);
                         };
-                        let base =
-                            Self::parse_object(base_obj, content_resources, pdf, cycle_count)?;
+                        let base = Self::parse_object(
+                            base_obj,
+                            content_resources,
+                            pdf,
+                            cycle_count,
+                            in_inline_image,
+                        )?;
+                        Self::Indexed(Indexed { base }.into())
+                    }
+                    b"I" if in_inline_image => {
+                        let [_, ref base_obj, ref _hival, ref _lookup] = arr[..] else {
+                            return Err(Error::InvalidColorSpace);
+                        };
+                        let base = Self::parse_object(
+                            base_obj,
+                            content_resources,
+                            pdf,
+                            cycle_count,
+                            in_inline_image,
+                        )?;
                         Self::Indexed(Indexed { base }.into())
                     }
                     b"Pattern" => match arr.get(1) {
                         Some(base_obj) => {
-                            let base =
-                                Self::parse_object(base_obj, content_resources, pdf, cycle_count)?;
+                            let base = Self::parse_object(
+                                base_obj,
+                                content_resources,
+                                pdf,
+                                cycle_count,
+                                in_inline_image,
+                            )?;
                             if matches!(base, Self::Pattern(..)) {
                                 return Err(Error::InvalidColorSpaceNestedPattern);
                             }
@@ -761,6 +799,7 @@ impl ColorSpace {
                             content_resources,
                             pdf,
                             cycle_count,
+                            in_inline_image,
                         )?;
                         Self::Separation(
                             Separation {
@@ -792,6 +831,7 @@ impl ColorSpace {
                             content_resources,
                             pdf,
                             cycle_count,
+                            in_inline_image,
                         )?;
                         Self::DeviceN(DeviceN::try_new(names, alternate)?.into())
                     }
