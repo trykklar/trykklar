@@ -14,6 +14,7 @@ use crate::font::Font;
 use crate::geometry::{
     CurveTo, CurveToControlCurrentTwo, CurveToControlOneThree, LineTo, MoveTo, PathElement,
 };
+use crate::inline_image::InlineImage;
 use crate::optional_content::Oc;
 use crate::pattern::{Pattern, Shading, TilingPaintType};
 use crate::resources::ContentResources;
@@ -166,6 +167,18 @@ pub enum Operator<'a> {
     ///
     /// This operator is just a marker as of now.
     SetGlyphWidthAndBBox,
+    /// Inline Image
+    ///
+    /// ISO 32000-1:2008 Table 91 - Inline Image Operators
+    ///
+    /// > `BI`: Begin an inline image object.
+    /// > `ID`: Begin the image data for an inline image object.
+    /// > `EI`: End an inline image object.
+    ///
+    /// The underlying lopdf content parser resolves as one inline image object behind the BI
+    /// operator a stream object in the operands array that containts the dictionary and the image
+    /// content.
+    PaintInlineImage(Result<InlineImage>),
 }
 
 impl<'a> Operator<'a> {
@@ -451,10 +464,19 @@ impl<'a> Operator<'a> {
             // 8.5.4 Table 61 - Clipping Path Operators
             "W" => Self::IntersectClip { even_odd: false },
             "W*" => Self::IntersectClip { even_odd: true },
-            // Inline Image Support is missing on lopdf for decoding and encoding
-            // https://github.com/J-F-Liu/lopdf/issues/78
-            // This has a low prio, since inline images are not used in packaging design context.
-            "BI" | "ID" | "EI" => return Err(Error::InlineImageUnsupported),
+            // 8.9.7 Table 92 - Inline Image Operators
+            //
+            // As described in the operator enum, ID and EI are not needed to be resolved here since
+            // BI covers them.
+            "BI" => {
+                let inline_image = match &operands[..] {
+                    [Object::Stream(stream)] => {
+                        InlineImage::resolve(stream, content_resources, pdf)
+                    }
+                    _ => Err(Error::InvalidOperands),
+                };
+                Self::PaintInlineImage(inline_image)
+            }
             // Table 32 - Compatibility Section
             "BX" => Self::BeginCompatibilitySection,
             "EX" => Self::EndCompatibilitySection,

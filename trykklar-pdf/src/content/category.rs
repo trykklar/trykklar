@@ -123,6 +123,7 @@ impl From<&Operator<'_>> for OperatorCategory {
             | Operator::SetNonStrokingColor(..) => Self::Color,
             Operator::PaintShading(..) => Self::ShadingPatterns,
             Operator::PaintXObject(..) => Self::XObjects,
+            Operator::PaintInlineImage(..) => Self::InlineImages,
             Operator::MarkedContentPoint
             | Operator::BeginMarkedContent { .. }
             | Operator::EndMarkedContent => Self::MarkedContent,

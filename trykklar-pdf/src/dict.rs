@@ -11,6 +11,12 @@ const PARENT_LIMIT: usize = 128;
 pub trait DictKey: Sized {
     /// Key name
     const KEY: &'static [u8];
+    /// Alternative abbreviation
+    ///
+    /// In ISO 32000-1:2008 Table 93 Entries in an Inline Image Object several abbreviations are
+    /// provided for the full name entry values in image object; e.g. IM for ImageMask. This covers
+    /// the optional lookup for the abbreviation entry when the key entry is not found.
+    const ABBREVIATION_KEY: Option<&'static [u8]> = None;
     /// Inheritable attribute
     ///
     /// ISO 32000-1:2008 14.8.5.3 Attribute Values and Inheritance
@@ -87,8 +93,18 @@ fn read<'a, T: DictKey>(
     dict: &'a Dictionary,
     resolve: impl FnOnce(Option<ObjectId>, &'a Object) -> Result<T>,
 ) -> Field<T> {
-    let Ok(obj) = dict.get(T::KEY) else {
-        return Err(FieldError::Missing);
+    let obj = match dict.get(T::KEY) {
+        Err(_) => {
+            if let Some(abbr_key) = T::ABBREVIATION_KEY {
+                match dict.get(abbr_key) {
+                    Ok(entry) => entry,
+                    Err(_) => return Err(FieldError::Missing),
+                }
+            } else {
+                return Err(FieldError::Missing);
+            }
+        }
+        Ok(entry) => entry,
     };
     pdf.doc()
         .dereference(obj)

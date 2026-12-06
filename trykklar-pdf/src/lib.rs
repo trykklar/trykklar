@@ -18,6 +18,7 @@ pub mod font;
 pub mod geometry;
 pub mod id;
 pub mod info;
+pub mod inline_image;
 pub mod matrix;
 pub mod optional_content;
 pub mod page;
@@ -32,7 +33,7 @@ pub mod xobject;
 
 pub use color::{Color, ColorSpace, PatternColor};
 pub use content::{ContentWalker, ContentWalkerStep, GraphicsState, Operator, WalkerContext};
-pub use error::{Error, Result};
+pub use error::{Error, Field, OptionalField, Result};
 pub use extgstate::{BlendMode, SoftMask};
 pub use geometry::{BBox, Rect};
 pub(crate) use id::object_id;
