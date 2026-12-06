@@ -1,4 +1,5 @@
 //! Renderer for pages and images
+use crate::image::PaintedImageKind;
 use crate::{Dpi, Error, PaintedImage, Result};
 use hayro::hayro_interpret::InterpreterSettings;
 use hayro::vello_cpu::color::Rgba8;
@@ -217,19 +218,34 @@ impl Renderer {
         max_height: Option<NonZeroU32>,
     ) -> Result<Pixmap> {
         let page_id = image.page_id();
-        let image_id = image.xobject().id();
         let mut pdf = self.pdf.clone();
 
-        let paint_xobject =
-            PaintImageXObject::from(image_id).with_transformation(|img| img.remove_oc());
+        let paint_image_operation = match image.kind() {
+            PaintedImageKind::XObject(xobject) => WriteOperation::new(
+                PaintImageXObject::from(xobject.id()).with_transformation(|img| img.remove_oc()),
+            ),
+            PaintedImageKind::Inline { raw_operator, .. } => {
+                WriteOperation::Raw(raw_operator.clone())
+            }
+        };
         let number = pdf.page_number_by_id(page_id)?;
         let mut page = pdf.page_mut(number)?;
 
         page.set_rotation(PageRotate::R0)?;
         page.set_user_unit(UserUnit::new(1.0))?;
 
-        let width = u32::from(image.xobject().width()?.get()) as f64;
-        let height = u32::from(image.xobject().height()?.get()) as f64;
+        let (width, height) = match image.kind() {
+            PaintedImageKind::XObject(xobject) => {
+                let width = u32::from(xobject.width()?.get()) as f64;
+                let height = u32::from(xobject.height()?.get()) as f64;
+                (width, height)
+            }
+            PaintedImageKind::Inline { image, .. } => {
+                let width = u32::from(image.width()?.get()) as f64;
+                let height = u32::from(image.height()?.get()) as f64;
+                (width, height)
+            }
+        };
 
         let size = Size {
             width: (width / 72.).try_into()?,
@@ -250,10 +266,8 @@ impl Renderer {
             e: 0.,
             f: 0.,
         });
-        let operations: WriteOperations = vec![
-            WriteOperation::new(modify_ctm),
-            WriteOperation::new(paint_xobject),
-        ];
+        let operations: WriteOperations =
+            vec![WriteOperation::new(modify_ctm), paint_image_operation];
         page.set_content(operations)?;
 
         let user_unit = page.as_page()?.user_unit()?;

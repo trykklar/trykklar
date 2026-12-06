@@ -58,6 +58,9 @@ pub enum Error {
     /// Renderer could not render into png.
     #[error("Renderer png error.")]
     RendererPng,
+    /// Provided content walker is not an image
+    #[error("Provided content walker is not an image")]
+    ImageNotProvided,
 }
 
 /// Result

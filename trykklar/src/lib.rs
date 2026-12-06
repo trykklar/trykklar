@@ -18,7 +18,7 @@ mod walker;
 
 pub extern crate trykklar_pdf as pdf;
 pub use error::{Error, Result};
-pub use image::{Dpi, PaintedImage};
+pub use image::{Dpi, PaintedImage, PaintedImageKind};
 pub use pdf::Pdf;
 #[cfg(feature = "render")]
 pub use render::{BackgroundColor, Pixmap, Renderer, RendererSettings};

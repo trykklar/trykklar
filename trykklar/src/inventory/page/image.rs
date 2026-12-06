@@ -27,8 +27,11 @@ impl ImagesInventory {
 
 impl WalkerProcessor for ImagesInventory {
     fn process(&mut self, step: &pdf::ContentWalkerStep) {
-        if let Operator::PaintXObject(Ok(pdf::XObject::Image(image))) = step.operator() {
-            match PaintedImage::try_from_step(step, image.clone()) {
+        if matches!(
+            step.operator(),
+            Operator::PaintXObject(Ok(pdf::XObject::Image(..))) | Operator::PaintInlineImage(Ok(_))
+        ) {
+            match PaintedImage::try_from_step(step) {
                 Ok(painted_image) => self.images.push(painted_image),
                 Err(_) => self.inderterminate += 1,
             }

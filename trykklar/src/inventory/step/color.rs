@@ -60,6 +60,16 @@ impl PaintedColorSpaces for ContentWalkerStep<'_> {
             Operator::PaintShading(shading) => {
                 color_spaces.insert(shading.ok_ref()?.color_space()?.clone());
             }
+            Operator::PaintInlineImage(inline_image) => {
+                match inline_image.ok_ref()?.kind().ok_ref()? {
+                    pdf::ImageKind::Sampled { colorspace } => {
+                        color_spaces.insert(colorspace.clone());
+                    }
+                    pdf::ImageKind::Mask => {
+                        register_paint(&gs.non_stroking.color_space, &gs.non_stroking.color)?;
+                    }
+                }
+            }
             Operator::PaintXObject(xobject) => {
                 if let pdf::XObject::Image(image) = xobject.ok_ref()? {
                     match image.kind().ok_ref()? {

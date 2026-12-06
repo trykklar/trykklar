@@ -3,7 +3,7 @@ use clap::Parser;
 use trykklar::inventory::page::{ColorSpacesInventory, ImagesInventory};
 use trykklar::inventory::step::ColorSpaceColorantNames;
 use trykklar::pdf::Mm;
-use trykklar::{PageWalker, Pdf};
+use trykklar::{PageWalker, PaintedImageKind, Pdf};
 
 #[derive(Parser)]
 struct Args {
@@ -52,9 +52,15 @@ fn main() -> Result<()> {
             images_inventory.painted_images().len(),
             images_inventory.inderterminate()
         );
-        for img in images_inventory.painted_images() {
+        for img in images_inventory.painted_images().iter() {
             let dpi = img.dpi();
-            println!("\n- dpi (x, y): ({:.0}, {:.0})", dpi.x(), dpi.y());
+
+            let image_kind = match img.kind() {
+                PaintedImageKind::XObject(_) => "image xobject",
+                PaintedImageKind::Inline { .. } => "inline image",
+            };
+            println!("\n- {}:", image_kind);
+            println!("  dpi (x, y): ({:.0}, {:.0})", dpi.x(), dpi.y());
             if let Some(bbox) = img.bbox::<Mm>() {
                 println!(
                     "  bbox (mm): origin ({:.2}, {:.2}), width x height ({:.2} x {:.2})",
@@ -64,15 +70,31 @@ fn main() -> Result<()> {
                     bbox.size.height.get(),
                 );
             }
-            println!(
-                "  pixel width x height: {:?} x {:?}",
-                img.xobject().width()?.get(),
-                img.xobject().height()?.get()
-            );
-            println!("  kind: {:?}", img.xobject().kind()?);
-            println!("  bpc: {:?}", img.xobject().bits_per_component()?);
-            println!("  stream filter: {:?}", img.xobject().filter()?);
-            println!("  has soft mask: {}", img.xobject().soft_mask().is_some());
+
+            match img.kind() {
+                PaintedImageKind::XObject(xobject) => {
+                    println!(
+                        "  pixel width x height: {:?} x {:?}",
+                        xobject.width()?.get(),
+                        xobject.height()?.get()
+                    );
+                    println!("  kind: {:?}", xobject.kind()?);
+                    println!("  bpc: {:?}", xobject.bits_per_component()?);
+                    println!("  stream filter: {:?}", xobject.filter()?);
+                    println!("  has soft mask: {}", xobject.soft_mask().is_some());
+                    println!("  id: {:?} ", xobject.id());
+                }
+                PaintedImageKind::Inline { image, .. } => {
+                    println!(
+                        "  pixel width x height: {:?} x {:?}",
+                        image.width()?.get(),
+                        image.height()?.get()
+                    );
+                    println!("  kind: {:?}", image.kind()?);
+                    println!("  bpc: {:?}", image.bits_per_component()?);
+                    println!("  stream filter: {:?}", image.filter()?);
+                }
+            }
         }
     }
     Ok(())
