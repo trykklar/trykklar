@@ -1,13 +1,29 @@
 # trykklar
 
-`trykllar` (Danish for 'ready-to-print') is a free and open source PDF preflight engine for
+`trykklar` (Danish for 'ready-to-print') is a free and open source PDF preflight engine for
 packaging artwork.
 
 ## Features
 
 - Lenient Content Walker: Fully typed iterator over each content stream operator including graphics
-  state handling.
+  state handling
 - Nested content walking: From Page, FormXObject and TilingPattern
+- ISO 32000-1 conform without silent defaults or fallbacks in order to have a high quality fundament
+  for a preflight engine; Exact ISO spec citing on all objects to know how ISO 32000-1 related rules
+  are implemented.
+- Low-level PDF inspection on operator level
+- Inventory helpers to get e.g. the painted bbox or painted colorspace of graphics objects
+- (Nested) Optional Content book keeping
+- Clear mapping between user and physical space via page user unit
+- Content stack tracking to know where in a nested content stream an operator is located, e.g. in a
+  tiling pattern within a form xobject
+- RGBA preview rendering of pages and images (xobject or inline), backed by
+  [hayro](//github.com/LaurenzV/hayro)
+- Content writer on page, form xobject and tiling pattern objects, allowing to write back the raw
+  operator (read from the content walker) or custom operators
+- Mutable object abstraction over several preflight relevant objects like Info, FormXObjects,
+  OCProperties and many more.
+- Runs in the browser, compiles to WebAssembly
 
 ## License
 
