@@ -122,9 +122,6 @@ pub enum Error {
     /// Required dictionary field not found.
     #[error("required field missing")]
     MissingField,
-    /// Inline Images are not supported.
-    #[error("inline images are unsupported")]
-    InlineImageUnsupported,
     /// Invalid stream filter.
     #[error("invalid filter")]
     InvalidFilter,
