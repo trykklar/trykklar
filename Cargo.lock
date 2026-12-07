@@ -1351,7 +1351,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "trykklar"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "hayro",
  "lopdf",
@@ -1361,7 +1361,7 @@ dependencies = [
 
 [[package]]
 name = "trykklar-brand"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "hayro",
@@ -1372,7 +1372,7 @@ dependencies = [
 
 [[package]]
 name = "trykklar-examples"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1381,7 +1381,7 @@ dependencies = [
 
 [[package]]
 name = "trykklar-pdf"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "hayro-jpeg2000 0.4.1",
  "lopdf",
@@ -1590,7 +1590,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
