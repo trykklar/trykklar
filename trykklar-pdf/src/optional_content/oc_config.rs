@@ -34,23 +34,26 @@ pub struct OcConfig {
     pub(crate) on: Result<DOn>,
     pub(crate) off: Result<DOff>,
     pub(crate) order: Result<DOrder>,
+    intent: Result<ConfigIntent>,
 }
 
 impl PartialEq for OcConfig {
     fn eq(&self, other: &Self) -> bool {
-        let (Ok(base_state), Ok(on), Ok(off), Ok(order)) = (
+        let (Ok(base_state), Ok(on), Ok(off), Ok(order), Ok(intent)) = (
             self.base_state.ok_ref(),
             self.on.ok_ref(),
             self.off.ok_ref(),
             self.order.ok_ref(),
+            self.intent.ok_ref(),
         ) else {
             return false;
         };
-        let (Ok(other_base_state), Ok(other_on), Ok(other_off), Ok(other_order)) = (
+        let (Ok(other_base_state), Ok(other_on), Ok(other_off), Ok(other_order), Ok(other_intent)) = (
             other.base_state.ok_ref(),
             other.on.ok_ref(),
             other.off.ok_ref(),
             other.order.ok_ref(),
+            other.intent.ok_ref(),
         ) else {
             return false;
         };
@@ -70,6 +73,7 @@ impl PartialEq for OcConfig {
             && on == other_on
             && off == other_off
             && order == other_order
+            && intent == other_intent
     }
 }
 
@@ -86,6 +90,7 @@ impl Default for OcConfig {
             on: Ok(Default::default()),
             off: Ok(Default::default()),
             order: Ok(Default::default()),
+            intent: Ok(Default::default()),
         }
     }
 }
@@ -106,6 +111,7 @@ impl OcConfig {
             on: Ok(on),
             off: Ok(off),
             order: Ok(order),
+            intent: Ok(ConfigIntent::default()),
         }
     }
 
@@ -113,6 +119,12 @@ impl OcConfig {
     /// default values for the rest.
     pub fn new_with_on(on: DOn) -> Self {
         Self::new(None, BaseState::Off, on, DOff::default(), DOrder::default())
+    }
+
+    /// Sets the [`ConfigIntent`].
+    pub fn with_intent(mut self, intent: ConfigIntent) -> Self {
+        self.intent = Ok(intent);
+        self
     }
 
     /// Returns the [`Creator`].
@@ -133,6 +145,11 @@ impl OcConfig {
     /// Returns an array of OCG with state off, [`DOff`].
     pub fn off(&self) -> Result<&DOff> {
         self.off.ok_ref()
+    }
+
+    /// Returns the [`ConfigIntent`].
+    pub fn intent(&self) -> Result<ConfigIntent> {
+        self.intent.ok_ref().copied()
     }
 
     /// Returns th order for the representation of Ocgs.
@@ -220,6 +237,11 @@ impl<'a> TryFromObject<'a> for OcConfig {
             Some(bs) => bs,
             None => Ok(Default::default()),
         };
+        let intent = match read_optional_field(pdf, dict) {
+            Some(intent) => intent,
+            None => Ok(Default::default()),
+        };
+
         Ok(Self {
             name,
             creator,
@@ -227,6 +249,7 @@ impl<'a> TryFromObject<'a> for OcConfig {
             on,
             off,
             order,
+            intent,
         })
     }
 }
@@ -250,6 +273,9 @@ impl TryIntoObject for OcConfig {
             dict::get_mut(default_config_id, pdf)
         })?;
         dict::write(self.order?, pdf, |pdf: &mut Pdf| {
+            dict::get_mut(default_config_id, pdf)
+        })?;
+        dict::write(self.intent?, pdf, |pdf: &mut Pdf| {
             dict::get_mut(default_config_id, pdf)
         })?;
         Ok(Object::Reference(default_config_id))
