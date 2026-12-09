@@ -12,7 +12,9 @@ use crate::pdf::{CatalogId, Pdf};
 use crate::resources::ContentResources;
 use crate::{Error, Result, object_id};
 use lopdf::{Dictionary, Object, ObjectId, decode_text_string, text_string};
-pub use oc_config::{BaseState, DOff, DOn, DOrder, DOrderItem, OcConfig, OcgGroup, OcgSubGroup};
+pub use oc_config::{
+    BaseState, ConfigIntent, DOff, DOn, DOrder, DOrderItem, OcConfig, OcgGroup, OcgSubGroup,
+};
 
 object_id!(OCPropertiesId);
 

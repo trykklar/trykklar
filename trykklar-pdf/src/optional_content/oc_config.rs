@@ -2,11 +2,11 @@
 //!
 //! ISO 32000-1:2008 8.11.4.3 Optional Content Configuration Dictionaries
 
-use crate::codec::{TryFromObject, TryIntoObject};
+use crate::codec::{TryFromObject, TryIntoObject, deref_name};
 use crate::dict::{self, DictKey, read_optional_field};
 use crate::error::{OptionalField, OptionalFieldExt, ResultExt};
 use crate::optional_content::{Oc, Ocg, Ocgs, OcmdPolicy};
-use crate::{Error, Pdf, Result};
+use crate::{Error, Intent, Pdf, Result};
 use lopdf::{Dictionary, Object, ObjectId, decode_text_string, text_string};
 
 const D_ORDER_DEPTH_LIMIT: usize = 128;
@@ -447,6 +447,71 @@ impl TryIntoObject for DOff {
             .map(|ocg| Object::Reference(ocg.id.into()))
             .collect();
         Ok(Object::Array(ocgs))
+    }
+}
+
+/// `Intent` Single Intent name or an array of names
+///
+/// ISO 32000-1:2008 8.11.4.3 Table 101 – Entries in an Optional Content Configuration Dictionary
+///
+/// > PDF defines two intents: Design, which may be used to reprehan Design or View.
+/// > (Optional) A single intent name or an array containing any combination of names. it shall be
+/// > used to determine which optional content groups’ states to consider and which to ignore in
+/// > calculating the visibility of content (see 8.11.2.3, "Intent"). PDF defines two intent names,
+/// > View and Design. In addition, the name All shall indicate the set of all intents, including
+/// > those not yet defined. Default value: View. The value shall be View for the document’s default
+/// > configuration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConfigIntent {
+    /// All
+    ///
+    /// > shall indicate the set of all intents, including those not yet defined.
+    All,
+    /// Classic Intent, see [`Intent`]
+    Intent(Intent),
+}
+
+impl Default for ConfigIntent {
+    fn default() -> Self {
+        Self::Intent(Intent::default())
+    }
+}
+
+impl DictKey for ConfigIntent {
+    const KEY: &'static [u8] = b"Intent";
+}
+
+impl TryFromObject<'_> for ConfigIntent {
+    fn try_from_object(pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
+        let mut intent = Intent {
+            design: false,
+            view: false,
+        };
+        match obj {
+            Object::Name(name) => match name.as_slice() {
+                b"All" => return Ok(Self::All),
+                other => intent.apply_intent_name(other)?,
+            },
+            Object::Array(arr) => {
+                for arr_entry in arr.iter() {
+                    let name = deref_name(arr_entry, pdf)?;
+                    intent.apply_intent_name(name)?;
+                }
+            }
+            _ => {
+                return Err(Error::InvalidPdfObject("intent must be a name or array"));
+            }
+        };
+        Ok(Self::Intent(intent))
+    }
+}
+
+impl TryIntoObject for ConfigIntent {
+    fn try_into_object(self, pdf: &mut Pdf) -> Result<Object> {
+        match self {
+            Self::All => Ok(Object::Name(b"All".into())),
+            Self::Intent(intent) => intent.try_into_object(pdf),
+        }
     }
 }
 
