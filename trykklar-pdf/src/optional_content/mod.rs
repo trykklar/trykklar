@@ -3,7 +3,7 @@
 
 mod oc_config;
 
-use crate::codec::{TryFromObject, TryIntoObject};
+use crate::codec::{TryFromObject, TryIntoObject, deref_name};
 use crate::dict::{self, DictKey, read_field, read_optional_field};
 use crate::error::{
     Field, FieldError, FieldExtDeref, OptionalField, OptionalFieldExt, ResourceKind, ResultExt,
@@ -211,6 +211,106 @@ impl Eq for Ocg {}
 impl std::hash::Hash for Ocg {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.id.hash(state)
+    }
+}
+
+/// `Intent` Single Intent name or an array of names
+///
+/// ISO 32000-1:2008 8.11.2.3 Intent
+///
+/// > PDF defines two intents: Design, which may be used to represent a document designer's
+/// > structural organization of artwork, and View which may be used for interactive use by document
+/// > consumers. A conforming writer shall not use a value other than Design or View.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Intent {
+    design: bool,
+    view: bool,
+}
+
+impl Intent {
+    /// Creates a new intent.
+    pub fn new(design: bool, view: bool) -> Self {
+        Self { design, view }
+    }
+
+    /// Indicates that the Design intent is used.
+    pub fn design(&self) -> bool {
+        self.design
+    }
+
+    /// Indicates that the View intent is used.
+    pub fn view(&self) -> bool {
+        self.view
+    }
+
+    fn apply_intent_name(&mut self, name: &[u8]) -> Result<()> {
+        match name {
+            b"Design" => self.design = true,
+            b"View" => self.view = true,
+            _ => {
+                return Err(Error::InvalidPdfObject(
+                    "intent name must be design or view",
+                ));
+            }
+        };
+        Ok(())
+    }
+}
+
+impl Default for Intent {
+    fn default() -> Self {
+        Self {
+            design: false,
+            view: true,
+        }
+    }
+}
+
+impl DictKey for Intent {
+    const KEY: &'static [u8] = b"Intent";
+}
+
+impl TryFromObject<'_> for Intent {
+    fn try_from_object(pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
+        let mut intent = Intent {
+            design: false,
+            view: false,
+        };
+        match obj {
+            Object::Name(name) => intent.apply_intent_name(name)?,
+            Object::Array(arr) => {
+                for arr_entry in arr.iter() {
+                    let name = deref_name(arr_entry, pdf)?;
+                    intent.apply_intent_name(name)?;
+                }
+            }
+            _ => {
+                return Err(Error::InvalidPdfObject("intent must be a name or array"));
+            }
+        };
+        Ok(intent)
+    }
+}
+
+impl TryIntoObject for Intent {
+    fn try_into_object(self, _pdf: &mut Pdf) -> Result<Object> {
+        let mut names: Vec<&[u8]> = Vec::new();
+        if self.design {
+            names.push(b"Design");
+        }
+        if self.view {
+            names.push(b"View");
+        }
+        let val = match names.as_slice() {
+            [name] => Object::Name((*name).to_vec()),
+            _ => Object::Array(
+                names
+                    .into_iter()
+                    .map(|name| Object::Name(name.to_vec()))
+                    .collect::<Vec<_>>(),
+            ),
+        };
+        Ok(val)
     }
 }
 
