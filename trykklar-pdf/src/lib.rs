@@ -39,8 +39,8 @@ pub use geometry::{BBox, Rect};
 pub(crate) use id::object_id;
 pub use matrix::Matrix;
 pub use optional_content::{
-    BaseState, DOff, DOn, DOrder, DOrderItem, InlineOcg, OCProperties, Oc, OcConfig, Ocg, OcgGroup,
-    OcgId, OcgSubGroup, Ocgs,
+    BaseState, DOff, DOn, DOrder, DOrderItem, InlineOcg, Intent, OCProperties, Oc, OcConfig, Ocg,
+    OcgGroup, OcgId, OcgSubGroup, Ocgs,
 };
 pub use page::PdfPage;
 pub use pattern::{Pattern, ShadingPattern, TilingPattern};

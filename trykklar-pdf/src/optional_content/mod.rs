@@ -11,7 +11,7 @@ use crate::error::{
 use crate::pdf::{CatalogId, Pdf};
 use crate::resources::ContentResources;
 use crate::{Error, Result, object_id};
-use lopdf::{Dictionary, Document, Object, ObjectId, decode_text_string, text_string};
+use lopdf::{Dictionary, Object, ObjectId, decode_text_string, text_string};
 pub use oc_config::{BaseState, DOff, DOn, DOrder, DOrderItem, OcConfig, OcgGroup, OcgSubGroup};
 
 object_id!(OCPropertiesId);
@@ -154,6 +154,7 @@ object_id!(OcgId);
 pub struct Ocg {
     pub(crate) id: OcgId,
     pub(crate) name: Field<String>,
+    pub(crate) intent: Result<Intent>,
 }
 
 impl Ocg {
@@ -168,6 +169,18 @@ impl Ocg {
     /// > user interface.
     pub fn name(&self) -> Field<&str> {
         self.name.as_field_deref()
+    }
+
+    /// Returns the intent.
+    ///
+    /// > (Optional) A single intent name or an array containing any combination of names. PDF
+    /// > defines two names, View and Design, that may indicate the intended use of the graphics in
+    /// > the group. A conforming reader may choose to use only groups that have a specific intent
+    /// > and ignore others.
+    /// >
+    /// > Default value: View. See 8.11.2.3, "Intent" for more information.
+    pub fn intent(&self) -> Result<Intent> {
+        self.intent.ok_ref().copied()
     }
 }
 
@@ -186,9 +199,14 @@ impl<'a> TryFromObject<'a> for Ocg {
                     Ok(v) => decode_text_string(v).map_err(Into::into),
                     Err(..) => Err(FieldError::Missing),
                 };
+                let intent = match read_optional_field(pdf, dict) {
+                    Some(val) => val,
+                    None => Ok(Intent::default()),
+                };
                 Ok(Self {
                     id: OcgId(id),
                     name,
+                    intent,
                 })
             }
             _ => Err(Error::InvalidPdfObject("OCG must be a dictionary")),
@@ -316,19 +334,18 @@ impl TryIntoObject for Intent {
 
 /// Mutation object for an [`Ocg`] by providing the [`crate::Pdf`] and [`OcgId`].
 pub struct OcgMut<'a> {
-    doc: &'a mut Document,
+    pdf: &'a mut Pdf,
     id: OcgId,
 }
 
 impl<'a> OcgMut<'a> {
     /// Creates the mutation object for a given [`OcgId`].
     pub fn new(pdf: &'a mut Pdf, id: OcgId) -> Self {
-        let doc = pdf.doc_mut();
-        Self { doc, id }
+        Self { pdf, id }
     }
 
     fn dict_mut(&mut self) -> Result<&mut Dictionary> {
-        match self.doc.get_object_mut(self.id.get())? {
+        match self.pdf.doc_mut().get_object_mut(self.id.get())? {
             Object::Dictionary(dict) => Ok(dict),
             _ => Err(Error::InvalidPdfObject("OCG must be a dictionary")),
         }
@@ -342,6 +359,13 @@ impl<'a> OcgMut<'a> {
         let dict = self.dict_mut()?;
         dict.set("Name", text_string(name));
         Ok(())
+    }
+
+    /// Sets the intent.
+    pub fn set_intent(&mut self, intent: Intent) -> Result<()> {
+        dict::write(intent, self.pdf, |pdf: &mut Pdf| {
+            dict::get_mut(self.id, pdf)
+        })
     }
 }
 
@@ -683,6 +707,37 @@ mod tests {
             .for_each(|(ocg, name_test)| {
                 assert_eq!(&ocg.name().unwrap(), name_test);
             });
+        Ok(())
+    }
+
+    #[test]
+    fn ocg_intent() -> Result<()> {
+        let mut pdf = Pdf::load("tests/assets/hierarchical_layers.pdf")?;
+
+        let new_intent = Intent::new(true, false);
+        for ocg in pdf
+            .catalog()?
+            .oc_properties()
+            .unwrap()?
+            .ocgs()
+            .unwrap()
+            .get()
+        {
+            let mut ocg_mut = OcgMut::new(&mut pdf, ocg.id());
+            ocg_mut.set_intent(new_intent)?;
+        }
+
+        pdf.catalog()?
+            .oc_properties()
+            .unwrap()?
+            .ocgs()
+            .unwrap()
+            .get()
+            .iter()
+            .for_each(|ocg| {
+                assert_eq!(ocg.intent().unwrap(), new_intent);
+            });
+
         Ok(())
     }
 }
