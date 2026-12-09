@@ -177,6 +177,10 @@ impl OcConfig {
 
     /// Checks the visibilty of an [`Ocg`].
     pub fn ocg_visible(&self, ocg: &Ocg) -> Result<bool> {
+        // Check intent
+        if !self.intent.ok_ref()?.intersects_ocg(&ocg.intent()?) {
+            return Ok(true);
+        }
         // Check ordering: Off -> On -> BaseState
         let visible = if self.off.ok_ref()?.get().contains(ocg) {
             false
@@ -194,18 +198,28 @@ impl OcConfig {
             Oc::Ocg(ocg) => self.ocg_visible(ocg),
             Oc::InlineOcg(_) => Ok(self.base_state.ok_ref()?.visible()),
             Oc::Ocmd(ocmd) => {
-                let ocgs = &ocmd.ocgs;
-                if ocgs.is_none() {
+                let Some(ocmd_ocgs) = &ocmd.ocgs else {
+                    return Ok(true);
+                };
+
+                let ocgs = ocmd_ocgs.ok_ref()?;
+                let mut any_intent_intersects = false;
+                let config_intent = self.intent.ok_ref()?;
+                for ocg in ocgs.get() {
+                    if config_intent.intersects_ocg(ocg.intent.ok_ref()?) {
+                        any_intent_intersects = true;
+                        break;
+                    }
+                }
+                if !any_intent_intersects {
                     return Ok(true);
                 }
-                match ocgs {
-                    None => Ok(true),
-                    Some(ocgs) => match &ocmd.policy.ok_ref()? {
-                        OcmdPolicy::AllOn => self.all_visible(ocgs.ok_ref()?),
-                        OcmdPolicy::AnyOn => self.any_visible(ocgs.ok_ref()?),
-                        OcmdPolicy::AnyOff => self.all_visible(ocgs.ok_ref()?).map(|v| !v),
-                        OcmdPolicy::AllOff => self.any_visible(ocgs.ok_ref()?).map(|v| !v),
-                    },
+
+                match &ocmd.policy.ok_ref()? {
+                    OcmdPolicy::AllOn => self.all_visible(ocgs),
+                    OcmdPolicy::AnyOn => self.any_visible(ocgs),
+                    OcmdPolicy::AnyOff => self.all_visible(ocgs).map(|v| !v),
+                    OcmdPolicy::AllOff => self.any_visible(ocgs).map(|v| !v),
                 }
             }
         }
@@ -495,6 +509,15 @@ pub enum ConfigIntent {
     All,
     /// Classic Intent, see [`Intent`]
     Intent(Intent),
+}
+
+impl ConfigIntent {
+    pub(crate) fn intersects_ocg(&self, ocg_intent: &Intent) -> bool {
+        match self {
+            Self::All => true,
+            Self::Intent(intent) => intent.intersects(ocg_intent),
+        }
+    }
 }
 
 impl Default for ConfigIntent {

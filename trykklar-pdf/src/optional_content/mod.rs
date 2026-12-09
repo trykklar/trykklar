@@ -263,6 +263,10 @@ impl Intent {
         self.view
     }
 
+    pub(crate) fn intersects(&self, other: &Intent) -> bool {
+        (self.design && other.design) || (self.view && other.view)
+    }
+
     fn apply_intent_name(&mut self, name: &[u8]) -> Result<()> {
         match name {
             b"Design" => self.design = true,
