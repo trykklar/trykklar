@@ -277,7 +277,7 @@ fn pdf_to_png(pdf: &mut Pdf, path: &Path) -> Result<()> {
         let page_pixmap = renderer.page(0)?;
         let png_path = with_suffix(path, &format!("-{}-bg.png", bg_name));
         let mut file = File::create(png_path)?;
-        file.write_all(page_pixmap.as_png())?;
+        file.write_all(page_pixmap.to_png()?.as_slice())?;
     }
     Ok(())
 }

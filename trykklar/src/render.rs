@@ -3,6 +3,7 @@ use crate::image::PaintedImageKind;
 use crate::{Dpi, Error, PaintedImage, Result};
 use hayro::hayro_interpret::InterpreterSettings;
 use hayro::vello_cpu::color::Rgba8;
+use hayro::vello_cpu::peniko::ImageAlphaType;
 use hayro::{PixmapSettings, RenderCache, RenderSettings, hayro_syntax, render};
 use pdf::content::write_operator::{ModifyCtm, PaintImageXObject, WriteOperation, WriteOperations};
 use pdf::geometry::{Point, Size};
@@ -57,19 +58,45 @@ impl From<[u8; 4]> for BackgroundColor {
         Self { components }
     }
 }
-
 /// Pixmap
 ///
 /// This serves as an abstraction for further supported colorspaces and formats. Right now it
-/// contains rgba png data only.
+/// contains RGBA8 data.
 pub struct Pixmap {
-    png: Vec<u8>,
+    pixmap: hayro::vello_cpu::Pixmap,
 }
 
 impl Pixmap {
-    /// Returns the png data.
-    pub fn as_png(&self) -> &[u8] {
-        &self.png
+    /// Width in pixels.
+    pub fn width(&self) -> u32 {
+        u32::from(self.pixmap.width())
+    }
+
+    /// Height in pixels.
+    pub fn height(&self) -> u32 {
+        u32::from(self.pixmap.height())
+    }
+
+    /// Returns premultiplied RGBA8 data in row-major layout.
+    pub fn premultiplied_rgba(&self) -> &[u8] {
+        self.pixmap.data_as_u8_slice()
+    }
+
+    /// Consumes the pixmap and returns straight (non-premultiplied) RGBA8 data.
+    ///
+    /// Same layout as [`Self::premultiplied_rgba`].
+    pub fn into_straight_rgba(self) -> Vec<u8> {
+        self.pixmap.take_rgba8(ImageAlphaType::Alpha)
+    }
+
+    /// Encodes the pixmap as PNG.
+    ///
+    /// Clones the pixel buffer internally. Fully opaque pixmaps are written as RGB.
+    pub fn to_png(&self) -> Result<Vec<u8>> {
+        self.pixmap
+            .clone()
+            .into_png()
+            .map_err(|_| Error::RendererPng)
     }
 }
 
@@ -176,16 +203,14 @@ impl Renderer {
         settings: &RendererSettings,
     ) -> Result<Pixmap> {
         let cache = RenderCache::new();
-        let png = render(
+        let pixmap = render(
             page,
             &cache,
             &self.interpreter_settings,
             &self.renderer_settings,
             &settings.into_pixmap_settings(user_unit),
-        )
-        .into_png()
-        .map_err(|_| Error::RendererPng)?;
-        Ok(Pixmap { png: png.clone() })
+        );
+        Ok(Pixmap { pixmap })
     }
 
     /// Returns the [`Pixmap`] of provided [`PaintedImage`].
