@@ -203,10 +203,10 @@ fn raw_pdf(width: f32, height: f32) -> Pdf {
     Pdf::from_doc(doc)
 }
 
-fn pdf_to_renderer_pdf(pdf: &mut Pdf) -> trykklar::Result<hayro::hayro_syntax::Pdf> {
+fn pdf_to_renderer_pdf(pdf: &mut Pdf) -> Result<hayro::hayro_syntax::Pdf> {
     let mut pdf_data = Vec::new();
     pdf.save_to(&mut pdf_data)?;
-    Ok(hayro::hayro_syntax::Pdf::new(pdf_data)?)
+    hayro::hayro_syntax::Pdf::new(pdf_data).map_err(|_| Error::msg("hayro could not parse the PDF"))
 }
 
 pub fn generate_brand_assets() -> Result<()> {
