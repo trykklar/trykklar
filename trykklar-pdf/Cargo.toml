@@ -19,3 +19,6 @@ time = { workspace = true, features = ["formatting", "parsing", "macros"] }
 
 [lints]
 workspace = true
+
+[features]
+wasm = ["lopdf/wasm_js", "time/wasm-bindgen"]

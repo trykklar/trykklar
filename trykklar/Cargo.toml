@@ -19,7 +19,7 @@ trykklar-pdf = { workspace = true }
 [features]
 default = ["render"]
 render = ["hayro"]
-wasm = ["lopdf/wasm_js"]
+wasm = ["trykklar-pdf/wasm"]
 
 [lints]
 workspace = true
