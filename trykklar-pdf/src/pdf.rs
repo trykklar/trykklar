@@ -60,7 +60,7 @@ impl Pdf {
     }
 
     /// Load [Pdf] from `path`.
-    pub fn load(path: &str) -> Result<Self> {
+    pub fn load<P: AsRef<Path>>(path: P) -> Result<Self> {
         let doc = Document::load(path)?;
         Ok(Self { doc })
     }
@@ -210,7 +210,8 @@ mod tests {
 
     #[test]
     fn pdf_version() -> Result<()> {
-        let pdf = Pdf::load("tests/assets/smallest-possible-pdf-1.0.pdf")?;
+        let path = Path::new("tests/assets/smallest-possible-pdf-1.0.pdf");
+        let pdf = Pdf::load(path)?;
         assert_eq!("1.0", pdf.version());
         Ok(())
     }
