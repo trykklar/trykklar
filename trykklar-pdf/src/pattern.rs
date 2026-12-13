@@ -72,6 +72,7 @@ impl<'a> Pattern<'a> {
                         _ => {
                             return Err(Error::ResourceNotFound {
                                 kind: ResourceKind::Pattern,
+                                key: pattern_key.into(),
                             });
                         }
                     }
@@ -80,6 +81,7 @@ impl<'a> Pattern<'a> {
         }
         Err(Error::ResourceNotFound {
             kind: ResourceKind::Pattern,
+            key: pattern_key.into(),
         })
     }
 }

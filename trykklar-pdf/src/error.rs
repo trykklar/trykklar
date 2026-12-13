@@ -102,10 +102,12 @@ pub enum Error {
     #[error("invalid compatibility section stack")]
     InvalidCompatibilitySectionStack,
     /// Specified resource could not be found.
-    #[error("{kind:?} resource not found")]
+    #[error("{kind:?} resource /{} not found", String::from_utf8_lossy(.key))]
     ResourceNotFound {
         /// Resource type.
         kind: ResourceKind,
+        /// Key
+        key: Vec<u8>,
     },
     /// Object cound not be found in PDF.
     #[error("object not found: {0:?}")]
@@ -113,12 +115,6 @@ pub enum Error {
     /// Dereferencing recursion limit exceeded.
     #[error("reference limit reached")]
     ReferenceLimit,
-    /// ExtGState not found.
-    #[error("ExtGState key not found: {0:?}")]
-    ExtGStateNotFound(Vec<u8>),
-    /// Font not found.
-    #[error("Font key not found: {0:?}")]
-    FontNotFound(Vec<u8>),
     /// Required dictionary field not found.
     #[error("required field missing")]
     MissingField,
@@ -199,8 +195,6 @@ pub enum ResourceKind {
     Shading,
     /// Optional content
     Oc,
-    /// SoftMaskImage
-    SoftMaskImage,
 }
 
 /// Field Error

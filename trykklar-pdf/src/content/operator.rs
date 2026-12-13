@@ -317,6 +317,7 @@ impl<'a> Operator<'a> {
                         })
                         .unwrap_or(Err(Error::ResourceNotFound {
                             kind: ResourceKind::Shading,
+                            key: shading_name.to_owned(),
                         })),
                     _ => Err(Error::InvalidOperands),
                 };

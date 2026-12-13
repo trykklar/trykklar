@@ -2,7 +2,9 @@
 use crate::codec::{TryFromObject, deref_f64};
 use crate::content::TryFromOperands;
 use crate::dict::{DictKey, read_field, read_optional_field};
-use crate::error::{Field, FieldError, FieldExt, OptionalField, OptionalFieldExt, ResultExt};
+use crate::error::{
+    Field, FieldError, FieldExt, OptionalField, OptionalFieldExt, ResourceKind, ResultExt,
+};
 use crate::resources::ContentResources;
 use crate::unit::UserSpace;
 use crate::{Error, Matrix, Pdf, Rect, Result, object_id};
@@ -171,7 +173,10 @@ impl FontKind {
             };
             return Self::try_from_object(pdf, None, font_entry);
         }
-        Err(Error::FontNotFound(font_key.into()))
+        Err(Error::ResourceNotFound {
+            kind: ResourceKind::Font,
+            key: font_key.into(),
+        })
     }
 }
 

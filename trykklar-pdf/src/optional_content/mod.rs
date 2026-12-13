@@ -482,6 +482,7 @@ impl Oc {
                 }
                 return Err(Error::ResourceNotFound {
                     kind: ResourceKind::Oc,
+                    key: name.to_owned(),
                 });
             }
             other => {

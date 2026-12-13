@@ -62,6 +62,7 @@ impl<'a> XObject<'a> {
                     let Some(stream_id) = stream_deref.0 else {
                         return Err(Error::ResourceNotFound {
                             kind: ResourceKind::XObject,
+                            key: xobject_key.into(),
                         });
                     };
                     let subtype = stream.dict.get(b"Subtype")?.as_name()?;
@@ -78,6 +79,7 @@ impl<'a> XObject<'a> {
                         _ => {
                             return Err(Error::ResourceNotFound {
                                 kind: ResourceKind::XObject,
+                                key: xobject_key.into(),
                             });
                         }
                     });
@@ -86,6 +88,7 @@ impl<'a> XObject<'a> {
         }
         Err(Error::ResourceNotFound {
             kind: ResourceKind::XObject,
+            key: xobject_key.into(),
         })
     }
 }
@@ -580,9 +583,9 @@ impl SoftMaskImageXObject {
 
     fn resolve(obj: &Object, pdf: &Pdf) -> Result<Self> {
         let Ok((Some(id), Object::Stream(stream))) = pdf.doc().dereference(obj) else {
-            return Err(Error::ResourceNotFound {
-                kind: ResourceKind::SoftMaskImage,
-            });
+            return Err(Error::InvalidPdfObject(
+                "soft mask image object must be a stream",
+            ));
         };
         let id = SoftMaskImageId(id);
         let dict = &stream.dict;

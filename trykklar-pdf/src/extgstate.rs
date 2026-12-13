@@ -95,7 +95,10 @@ impl<'a> ExtGState<'a> {
                 }
             }
         }
-        Err(Error::ExtGStateNotFound(extgstate_key.into()))
+        Err(Error::ResourceNotFound {
+            kind: crate::error::ResourceKind::ExtGState,
+            key: extgstate_key.into(),
+        })
     }
 
     /// ISO 32000-1:2008 8.4.5 Graphics State Parameter Dictionaries
