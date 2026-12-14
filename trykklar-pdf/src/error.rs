@@ -14,7 +14,7 @@ impl From<std::io::Error> for Error {
 
 impl From<IntoInnerError<BufWriter<File>>> for Error {
     fn from(e: IntoInnerError<BufWriter<File>>) -> Self {
-        Error::BufWriter(Arc::new(e))
+        Error::Io(Arc::new(e.into_error()))
     }
 }
 
@@ -27,9 +27,6 @@ pub enum Error {
     /// IO Error
     #[error("IO error: {0}")]
     Io(#[source] Arc<std::io::Error>),
-    /// BufWriter Error
-    #[error("BufWriter error: {0}")]
-    BufWriter(#[source] Arc<IntoInnerError<BufWriter<File>>>),
     /// Marks wrong object type parsing.
     #[error("wrong type: expected {expected:?}")]
     WrongObjectType {
