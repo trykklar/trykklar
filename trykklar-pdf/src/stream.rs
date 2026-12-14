@@ -84,7 +84,7 @@ impl TryFrom<&[u8]> for FilterName {
             b"DCTDecode" => Self::DCTDecode,
             b"JPXDecode" => Self::JPXDecode,
             b"Crypt" => Self::Crypt,
-            _ => return Err(Error::InvalidFilter),
+            filter => return Err(Error::InvalidFilter(filter.into())),
         };
         Ok(variant)
     }
@@ -184,7 +184,7 @@ impl TryFrom<&[u8]> for InlineImageFilterName {
             b"RunLengthDecode" | b"RL" => Self::RunLengthDecode,
             b"CCITTFaxDecode" | b"CCF" => Self::CCITTFaxDecode,
             b"DCTDecode" | b"DCT" => Self::DCTDecode,
-            _ => return Err(Error::InvalidFilter),
+            filter => return Err(Error::InvalidFilter(filter.into())),
         };
         Ok(variant)
     }

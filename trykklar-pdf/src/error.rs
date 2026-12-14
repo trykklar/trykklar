@@ -100,8 +100,8 @@ pub enum Error {
     #[error("required key /{} missing", String::from_utf8_lossy(.0))]
     MissingField(&'static [u8]),
     /// Invalid stream filter.
-    #[error("invalid filter")]
-    InvalidFilter,
+    #[error("invalid filter {}", String::from_utf8_lossy(.0))]
+    InvalidFilter(Vec<u8>),
     /// Explicit unsupported spec.
     #[error("unsupported: {0}")]
     Unsupported(&'static str),
