@@ -482,7 +482,7 @@ impl<'a> Operator<'a> {
             "BX" => Self::BeginCompatibilitySection,
             "EX" => Self::EndCompatibilitySection,
             _ if comp_section_stack > 0 => Self::Unrecognized,
-            _ => return Err(Error::InvalidOperator),
+            op => return Err(Error::InvalidOperator(op.into())),
         };
         Ok(op)
     }

@@ -61,8 +61,8 @@ pub enum Error {
     #[error("pdf oc properties not found")]
     OcPropertiesNotFound,
     /// The content stream operator is invalid.
-    #[error("invalid operator")]
-    InvalidOperator,
+    #[error("invalid operator: {0}")]
+    InvalidOperator(String),
     /// The content stream operands are invalid.
     #[error("invalid operands")]
     InvalidOperands,

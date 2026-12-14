@@ -648,7 +648,7 @@ impl ColorSpace {
             "G" | "g" => Self::DeviceGray,
             "RG" | "rg" => Self::DeviceRgb,
             "K" | "k" => Self::DeviceCmyk,
-            _ => return Err(Error::InvalidOperator),
+            op => return Err(Error::InvalidOperator(op.into())),
         };
         Ok(color_space)
     }
