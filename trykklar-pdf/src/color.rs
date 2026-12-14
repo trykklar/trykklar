@@ -2,7 +2,7 @@
 use crate::codec::{TryFromObject, deref_array, deref_name};
 use crate::content::ResolvedCache;
 use crate::dict::{DictKey, read_field};
-use crate::error::{Field, FieldExt, ResultExt};
+use crate::error::{Field, FieldExt, OperationError, OperationErrorKind, ResultExt};
 use crate::resources::ContentResources;
 use crate::{Error, ImageId, Pdf, Result, ShadingPattern, TilingPattern};
 use lopdf::{Object, ObjectId};
@@ -642,25 +642,32 @@ impl ColorSpace {
         pdf: &Pdf,
         cache: &mut ResolvedCache<Self>,
     ) -> Result<Self> {
-        let lopdf::content::Operation { operator, operands } = value;
-        let color_space = match operator.as_str() {
-            "CS" | "cs" => Self::parse_cs(operands, content_resources, pdf, cache)?,
+        let color_space = match value.operator.as_str() {
+            "CS" | "cs" => Self::parse_cs(value, content_resources, pdf, cache)?,
             "G" | "g" => Self::DeviceGray,
             "RG" | "rg" => Self::DeviceRgb,
             "K" | "k" => Self::DeviceCmyk,
-            op => return Err(Error::InvalidOperator(op.into())),
+            _ => {
+                return Err(Error::Operation(OperationError {
+                    operation: value.clone(),
+                    kind: OperationErrorKind::InvalidOperator,
+                }));
+            }
         };
         Ok(color_space)
     }
 
     pub(crate) fn parse_cs(
-        operands: &[Object],
+        operation: &lopdf::content::Operation,
         content_resources: &ContentResources,
         pdf: &Pdf,
         cache: &mut ResolvedCache<Self>,
     ) -> Result<Self> {
-        let [Object::Name(name)] = operands else {
-            return Err(Error::InvalidOperands);
+        let [Object::Name(ref name)] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 1 },
+            }));
         };
         cache.get_or_resolve(name, || {
             Self::parse_name(name, content_resources, pdf, 0, false)
@@ -738,7 +745,7 @@ impl ColorSpace {
                     b"Lab" => Self::Lab,
                     b"ICCBased" => {
                         let Some(stream_obj) = arr.get(1) else {
-                            return Err(Error::InvalidOperands);
+                            return Err(Error::InvalidColorSpace);
                         };
                         Self::IccBased(Arc::new(IccBased::resolve(stream_obj, pdf)?))
                     }

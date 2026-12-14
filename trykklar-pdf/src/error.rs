@@ -1,6 +1,7 @@
 //! Error and Result types
 use crate::page::PdfPageId;
 use lopdf::ObjectId;
+use lopdf::content::Operation;
 use std::fs::File;
 use std::io::{BufWriter, IntoInnerError};
 use std::num::TryFromIntError;
@@ -60,12 +61,9 @@ pub enum Error {
     /// PDF oc properties could not be found.
     #[error("pdf oc properties not found")]
     OcPropertiesNotFound,
-    /// The content stream operator is invalid.
-    #[error("invalid operator: {0}")]
-    InvalidOperator(String),
-    /// The content stream operands are invalid.
-    #[error("invalid operands")]
-    InvalidOperands,
+    /// Operation Error
+    #[error(transparent)]
+    Operation(#[from] OperationError),
     /// The graphics stack (q/Q mechanism) is inbalanced.
     #[error("invalid graphics stack")]
     InvalidGraphicsStack,
@@ -131,6 +129,30 @@ pub enum Error {
     /// Invalid GTS PDF/X Conformance
     #[error("invalid gts pdf/x conformance")]
     InvalidGtsPdfxConformance(String),
+}
+
+/// Operation Error
+#[derive(Debug, Clone, thiserror::Error)]
+#[error("operation error with kind: {kind}")]
+pub struct OperationError {
+    /// Raw operation
+    pub operation: Operation,
+    /// Operation Error Kind
+    pub kind: OperationErrorKind,
+}
+
+/// Operation Error Kind
+#[derive(Debug, Clone, Copy, thiserror::Error)]
+pub enum OperationErrorKind {
+    /// Invalid Operator
+    #[error("invalid operator")]
+    InvalidOperator,
+    /// Invalid Operands
+    #[error("invalid operands: expected size of {expected_size}")]
+    InvalidOperands {
+        /// Expected operands size
+        expected_size: usize,
+    },
 }
 
 /// Limit Error

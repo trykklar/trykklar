@@ -1,6 +1,5 @@
 //! Fonts
 use crate::codec::{TryFromObject, deref_f64};
-use crate::content::TryFromOperands;
 use crate::dict::{DictKey, read_field, read_optional_field};
 use crate::error::{
     Field, FieldError, FieldExt, OptionalField, OptionalFieldExt, ResourceKind, ResultExt,
@@ -985,7 +984,8 @@ impl DictKey for FontMatrix {
 
 impl TryFromObject<'_> for FontMatrix {
     fn try_from_object(_pdf: &Pdf, _id: Option<ObjectId>, obj: &Object) -> Result<Self> {
-        Ok(Self(Matrix::try_from_operands(obj.as_array()?)?))
+        let arr = obj.as_array()?;
+        Ok(Self(Matrix::try_from(arr.as_slice())?))
     }
 }
 

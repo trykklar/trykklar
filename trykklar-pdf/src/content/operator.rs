@@ -5,7 +5,7 @@ use crate::codec::TryFromObject;
 use crate::color::{Color, ColorSpace, PatternColor};
 use crate::content::write_operator::{ModifyCtm, OperatorName};
 use crate::content::{ResolvedCache, WalkerCache};
-use crate::error::{ResourceKind, ResultExt};
+use crate::error::{OperationError, OperationErrorKind, ResourceKind, ResultExt};
 use crate::extgstate::{
     ExtGState, FlatnessTolerance, LineCapStyle, LineDashPattern, LineJoinStyle, LineWidth,
     MiterLimit, RenderingIntent,
@@ -26,6 +26,7 @@ use crate::unit::UserSpace;
 use crate::xobject::XObject;
 use crate::{Error, Matrix, Pdf, Rect, Result};
 use lopdf::Object;
+use lopdf::content::Operation;
 
 /// Content Stream Operator
 ///
@@ -190,47 +191,53 @@ impl<'a> Operator<'a> {
         comp_section_stack: usize,
     ) -> Result<Self> {
         let operands = &operation.operands;
+        let operands_err = |expected_size: usize| -> Error {
+            Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size },
+            })
+        };
         let op = match operation.operator.as_str() {
             "Do" => Self::PaintXObject(match &operands[..] {
                 [Object::Name(xobject_key)] => cache.xobject.get_or_resolve(xobject_key, || {
                     XObject::resolve(xobject_key, content_resources, pdf)
                 }),
-                _ => Err(Error::InvalidOperands),
+                _ => Err(operands_err(1)),
             }),
             // 8.4.4 Graphics State Operators
             "q" => Self::SaveGraphicsState,
             "Q" => Self::RestoreGraphicsState,
             ModifyCtm::OPERATOR => {
-                let matrix = Matrix::try_from_operands(operands);
+                let matrix = Matrix::try_from_operation(operation);
                 Self::ModifyCtm(matrix)
             }
             "w" => Self::SetLineWidth(match &operands[..] {
                 [w_obj] => LineWidth::try_from_object(pdf, None, w_obj),
-                _ => Err(Error::InvalidOperands),
+                _ => Err(operands_err(1)),
             }),
             "d" => Self::SetLineDashPattern(match &operands[..] {
                 [arr, phase] => LineDashPattern::try_new(arr, phase),
-                _ => Err(Error::InvalidOperands),
+                _ => Err(operands_err(2)),
             }),
             "i" => Self::SetFlatnessTolerance(match &operands[..] {
                 [obj] => FlatnessTolerance::try_from_object(pdf, None, obj),
-                _ => Err(Error::InvalidOperands),
+                _ => Err(operands_err(1)),
             }),
             "j" => Self::SetLineJoinStyle(match &operands[..] {
                 [obj] => LineJoinStyle::try_from_object(pdf, None, obj),
-                _ => Err(Error::InvalidOperands),
+                _ => Err(operands_err(1)),
             }),
             "J" => Self::SetLineCapStyle(match &operands[..] {
                 [obj] => LineCapStyle::try_from_object(pdf, None, obj),
-                _ => Err(Error::InvalidOperands),
+                _ => Err(operands_err(1)),
             }),
             "M" => Self::SetMiterLimit(match &operands[..] {
                 [obj] => MiterLimit::try_from_object(pdf, None, obj),
-                _ => Err(Error::InvalidOperands),
+                _ => Err(operands_err(1)),
             }),
             "ri" => Self::SetRenderingIntent(match &operands[..] {
                 [obj] => RenderingIntent::try_from_object(pdf, None, obj),
-                _ => Err(Error::InvalidOperands),
+                _ => Err(operands_err(1)),
             }),
             // 9.6.5 Table 113 - Type 3 font operators
             "d0" => Self::SetGlyphWidth,
@@ -319,7 +326,7 @@ impl<'a> Operator<'a> {
                             kind: ResourceKind::Shading,
                             key: shading_name.to_owned(),
                         })),
-                    _ => Err(Error::InvalidOperands),
+                    _ => Err(operands_err(1)),
                 };
                 Self::PaintShading(shading)
             }
@@ -342,30 +349,30 @@ impl<'a> Operator<'a> {
             },
             // 8.5.2 Path Construction Operators Table 59
             "m" => {
-                Self::ConstructPath(MoveTo::try_from_operands(operands).map(PathElement::MoveTo))
+                Self::ConstructPath(MoveTo::try_from_operation(operation).map(PathElement::MoveTo))
             }
             // lowecase L
             "l" => {
-                Self::ConstructPath(LineTo::try_from_operands(operands).map(PathElement::LineTo))
+                Self::ConstructPath(LineTo::try_from_operation(operation).map(PathElement::LineTo))
             }
-            "c" => {
-                Self::ConstructPath(CurveTo::try_from_operands(operands).map(PathElement::CurveTo))
-            }
+            "c" => Self::ConstructPath(
+                CurveTo::try_from_operation(operation).map(PathElement::CurveTo),
+            ),
             "v" => Self::ConstructPath(
-                CurveToControlCurrentTwo::try_from_operands(operands)
+                CurveToControlCurrentTwo::try_from_operation(operation)
                     .map(PathElement::CurveToControlCurrentTwo),
             ),
             "y" => Self::ConstructPath(
-                CurveToControlOneThree::try_from_operands(operands)
+                CurveToControlOneThree::try_from_operation(operation)
                     .map(PathElement::CurveToControlOneThree),
             ),
-            "re" => Self::ConstructPath(Rect::try_from_operands(operands).map(PathElement::Rect)),
+            "re" => Self::ConstructPath(Rect::try_from_operation(operation).map(PathElement::Rect)),
             "h" => Self::ConstructPath(Ok(PathElement::Close)),
             // 9.4.3 Table 109 - Text-showing operators
-            "Tj" => Operator::ShowText(ShowText::try_from_tj_string(operands)),
-            "TJ" => Operator::ShowText(ShowText::try_from_tj_array(operands)),
-            "'" => Operator::ShowText(ShowText::try_from_single_quote(operands)),
-            "\"" => Operator::ShowText(ShowText::try_from_double_quote(operands)),
+            "Tj" => Operator::ShowText(ShowText::try_from_tj_string(operation)),
+            "TJ" => Operator::ShowText(ShowText::try_from_tj_array(operation)),
+            "'" => Operator::ShowText(ShowText::try_from_single_quote(operation)),
+            "\"" => Operator::ShowText(ShowText::try_from_double_quote(operation)),
             // 9.3.1 Table 105 - Text state operators
             "Tr" => {
                 let text_render_mode = match &operands[..] {
@@ -373,7 +380,7 @@ impl<'a> Operator<'a> {
                         Ok(m) => TextRenderMode::try_from(m),
                         Err(e) => Err(Into::into(e)),
                     },
-                    _ => Err(Error::InvalidOperands),
+                    _ => Err(operands_err(12)),
                 };
                 Self::SetTextRenderMode(text_render_mode)
             }
@@ -386,8 +393,8 @@ impl<'a> Operator<'a> {
                     Self::SetFontSize { font, size }
                 }
                 _ => Self::SetFontSize {
-                    font: Err(Error::InvalidOperands),
-                    size: Err(Error::InvalidOperands),
+                    font: Err(operands_err(2)),
+                    size: Err(operands_err(2)),
                 },
             },
             "Tc" => {
@@ -428,10 +435,10 @@ impl<'a> Operator<'a> {
             "BT" => Self::BeginText,
             "ET" => Self::EndText,
             // 9.4 Table 108 - Text-positioning operators
-            "Td" => Self::MoveText(MoveText::try_from_operands(operands)),
-            "TD" => Self::MoveTextSetLeading(MoveTextSetLeading::try_from_operands(operands)),
+            "Td" => Self::MoveText(MoveText::try_from_operation(operation)),
+            "TD" => Self::MoveTextSetLeading(MoveTextSetLeading::try_from_operation(operation)),
             "T*" => Self::NextLine,
-            "Tm" => Self::SetTextMatrix(Matrix::try_from_operands(operands)),
+            "Tm" => Self::SetTextMatrix(Matrix::try_from_operation(operation)),
             // 14.6.1 Table 320 - Marked Content Operators
             // Only OC relevant information is considered
             "DP" | "MP" => Self::MarkedContentPoint,
@@ -445,7 +452,7 @@ impl<'a> Operator<'a> {
                             Ok(None)
                         }
                     }
-                    _ => Err(Error::InvalidOperands),
+                    _ => Err(operands_err(2)),
                 };
                 Self::BeginMarkedContent { oc }
             }
@@ -458,7 +465,7 @@ impl<'a> Operator<'a> {
                             ExtGState::resolve(extgstate_key, content_resources, pdf)
                         })
                     }
-                    _ => Err(Error::InvalidOperands),
+                    _ => Err(operands_err(1)),
                 };
                 Self::SetExtGState(ext_g_state.into())
             }
@@ -474,7 +481,7 @@ impl<'a> Operator<'a> {
                     [Object::Stream(stream)] => {
                         InlineImage::resolve(stream, content_resources, pdf)
                     }
-                    _ => Err(Error::InvalidOperands),
+                    _ => Err(operands_err(1)),
                 };
                 Self::PaintInlineImage(inline_image)
             }
@@ -482,7 +489,12 @@ impl<'a> Operator<'a> {
             "BX" => Self::BeginCompatibilitySection,
             "EX" => Self::EndCompatibilitySection,
             _ if comp_section_stack > 0 => Self::Unrecognized,
-            op => return Err(Error::InvalidOperator(op.into())),
+            _ => {
+                return Err(Error::Operation(OperationError {
+                    operation: operation.clone(),
+                    kind: OperationErrorKind::InvalidOperator,
+                }));
+            }
         };
         Ok(op)
     }
@@ -545,6 +557,6 @@ fn resolve_scn_color<'a>(
     Ok(color)
 }
 
-pub(crate) trait TryFromOperands: Sized {
-    fn try_from_operands(operands: &[Object]) -> Result<Self>;
+pub(crate) trait TryFromOperation: Sized {
+    fn try_from_operation(operation: &Operation) -> Result<Self>;
 }

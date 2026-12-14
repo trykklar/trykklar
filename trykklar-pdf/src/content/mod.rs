@@ -23,7 +23,7 @@ pub use category::OperatorCategory;
 pub use context::WalkerContext;
 use lopdf::content::{Content, Operation};
 pub use operator::Operator;
-pub(crate) use operator::TryFromOperands;
+pub(crate) use operator::TryFromOperation;
 pub use state::GraphicsState;
 use std::ops::Deref;
 use std::sync::Arc;

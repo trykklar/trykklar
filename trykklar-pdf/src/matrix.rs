@@ -1,13 +1,14 @@
 //! Affine transformation matrix and methods
 
-use lopdf::Object;
-
 use crate::codec::TryFromObject;
-use crate::content::TryFromOperands;
+use crate::content::TryFromOperation;
 use crate::dict::DictKey;
+use crate::error::{OperationError, OperationErrorKind};
 use crate::geometry::{Point, Rect};
 use crate::unit::UserSpace;
 use crate::{Error, Length, Pdf, Result};
+use lopdf::Object;
+use lopdf::content::Operation;
 
 /// Represents an affine transformation matrix.
 ///
@@ -38,12 +39,12 @@ impl DictKey for Matrix {
     const KEY: &'static [u8] = b"Matrix";
 }
 
-impl TryFromOperands for Matrix {
-    fn try_from_operands(operands: &[Object]) -> Result<Self> {
-        let [a, b, c, d, e, f] = operands else {
-            return Err(Error::InvalidOperands);
+impl TryFrom<&[Object]> for Matrix {
+    type Error = Error;
+    fn try_from(value: &[Object]) -> Result<Matrix> {
+        let [a, b, c, d, e, f] = value else {
+            return Err(Error::InvalidPdfObject("matrix array should have 6 values"));
         };
-
         Ok(Self {
             a: a.as_float_f64()?,
             b: b.as_float_f64()?,
@@ -55,6 +56,18 @@ impl TryFromOperands for Matrix {
     }
 }
 
+impl TryFromOperation for Matrix {
+    fn try_from_operation(operation: &Operation) -> Result<Self> {
+        if operation.operands.len() != 6 {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 6 },
+            }));
+        };
+        Self::try_from(operation.operands.as_slice())
+    }
+}
+
 impl<'a> TryFromObject<'a> for Matrix {
     fn try_from_object(
         _pdf: &'a Pdf,
@@ -62,7 +75,7 @@ impl<'a> TryFromObject<'a> for Matrix {
         obj: &'a lopdf::Object,
     ) -> Result<Self> {
         let arr = obj.as_array()?;
-        Self::try_from_operands(arr)
+        Self::try_from(arr.as_slice())
     }
 }
 

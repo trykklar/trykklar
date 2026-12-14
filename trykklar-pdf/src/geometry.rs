@@ -1,12 +1,14 @@
 //! Geometry related types.
 
 use crate::codec::TryFromObject;
-use crate::content::TryFromOperands;
+use crate::content::TryFromOperation;
 use crate::dict::DictKey;
+use crate::error::{OperationError, OperationErrorKind};
 use crate::matrix::Matrix;
 use crate::unit::{UserSpace, UserUnit};
 use crate::{Error, Length, Pdf, PhysicalUnit, Result};
 use lopdf::Object;
+use lopdf::content::Operation;
 use std::f64;
 use std::marker::PhantomData;
 use std::ops::{Add, Deref, DerefMut, Sub};
@@ -151,10 +153,13 @@ impl<U> MoveTo<U> {
     }
 }
 
-impl<User> TryFromOperands for MoveTo<User> {
-    fn try_from_operands(operands: &[Object]) -> Result<Self> {
-        let [x_obj, y_obj] = operands else {
-            return Err(Error::InvalidOperands);
+impl<User> TryFromOperation for MoveTo<User> {
+    fn try_from_operation(operation: &Operation) -> Result<Self> {
+        let [ref x_obj, ref y_obj] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 2 },
+            }));
         };
         let x = x_obj.as_float_f64()?;
         let y = y_obj.as_float_f64()?;
@@ -181,10 +186,13 @@ impl<U> LineTo<U> {
     }
 }
 
-impl<User> TryFromOperands for LineTo<User> {
-    fn try_from_operands(operands: &[Object]) -> Result<Self> {
-        let [x_obj, y_obj] = operands else {
-            return Err(Error::InvalidOperands);
+impl<User> TryFromOperation for LineTo<User> {
+    fn try_from_operation(operation: &Operation) -> Result<Self> {
+        let [ref x_obj, ref y_obj] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 2 },
+            }));
         };
         let x = x_obj.as_float_f64()?;
         let y = y_obj.as_float_f64()?;
@@ -212,10 +220,21 @@ impl<U> CurveTo<U> {
     }
 }
 
-impl<User> TryFromOperands for CurveTo<User> {
-    fn try_from_operands(operands: &[Object]) -> Result<Self> {
-        let [x1_obj, y1_obj, x2_obj, y2_obj, x3_obj, y3_obj] = operands else {
-            return Err(Error::InvalidOperands);
+impl<User> TryFromOperation for CurveTo<User> {
+    fn try_from_operation(operation: &Operation) -> Result<Self> {
+        let [
+            ref x1_obj,
+            ref y1_obj,
+            ref x2_obj,
+            ref y2_obj,
+            ref x3_obj,
+            ref y3_obj,
+        ] = operation.operands[..]
+        else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 6 },
+            }));
         };
         let p1 = Point {
             x: x1_obj.as_float_f64()?.try_into()?,
@@ -250,10 +269,13 @@ impl<U> CurveToControlCurrentTwo<U> {
     }
 }
 
-impl<User> TryFromOperands for CurveToControlCurrentTwo<User> {
-    fn try_from_operands(operands: &[Object]) -> Result<Self> {
-        let [x2_obj, y2_obj, x3_obj, y3_obj] = operands else {
-            return Err(Error::InvalidOperands);
+impl<User> TryFromOperation for CurveToControlCurrentTwo<User> {
+    fn try_from_operation(operation: &Operation) -> Result<Self> {
+        let [ref x2_obj, ref y2_obj, ref x3_obj, ref y3_obj] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 4 },
+            }));
         };
         let p2 = Point {
             x: x2_obj.as_float_f64()?.try_into()?,
@@ -284,10 +306,13 @@ impl<U> CurveToControlOneThree<U> {
     }
 }
 
-impl<User> TryFromOperands for CurveToControlOneThree<User> {
-    fn try_from_operands(operands: &[Object]) -> Result<Self> {
-        let [x1_obj, y1_obj, x3_obj, y3_obj] = operands else {
-            return Err(Error::InvalidOperands);
+impl<User> TryFromOperation for CurveToControlOneThree<User> {
+    fn try_from_operation(operation: &Operation) -> Result<Self> {
+        let [ref x1_obj, ref y1_obj, ref x3_obj, ref y3_obj] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 4 },
+            }));
         };
         let p1 = Point {
             x: x1_obj.as_float_f64()?.try_into()?,
@@ -474,10 +499,13 @@ impl TryFromObject<'_> for Rect<UserSpace> {
     }
 }
 
-impl TryFromOperands for Rect<UserSpace> {
-    fn try_from_operands(operands: &[Object]) -> Result<Self> {
-        let [x, y, width, height] = operands else {
-            return Err(Error::InvalidOperands);
+impl TryFromOperation for Rect<UserSpace> {
+    fn try_from_operation(operation: &Operation) -> Result<Self> {
+        let [ref x, ref y, ref width, ref height] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 4 },
+            }));
         };
         let (x, y) = (x.as_float_f64()?, y.as_float_f64()?);
         let (width, height) = (width.as_float_f64()?, height.as_float_f64()?);

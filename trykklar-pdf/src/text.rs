@@ -1,7 +1,9 @@
 //! Text
 use crate::codec::TryFromObject;
-use crate::content::TryFromOperands;
+use crate::content::TryFromOperation;
+use crate::error::{OperationError, OperationErrorKind};
 use crate::{Error, Pdf, Result};
+use lopdf::content::Operation;
 use lopdf::{Object, ObjectId};
 
 /// Text rendering mode
@@ -89,10 +91,13 @@ impl MoveText {
     }
 }
 
-impl TryFromOperands for MoveText {
-    fn try_from_operands(operands: &[lopdf::Object]) -> Result<Self> {
-        let [x, y] = &operands else {
-            return Err(Error::InvalidPdfObject("Td must have two operands"));
+impl TryFromOperation for MoveText {
+    fn try_from_operation(operation: &Operation) -> Result<Self> {
+        let [ref x, ref y] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 2 },
+            }));
         };
         let tx = x.as_float_f64()?;
         let ty = y.as_float_f64()?;
@@ -126,10 +131,13 @@ impl MoveTextSetLeading {
     }
 }
 
-impl TryFromOperands for MoveTextSetLeading {
-    fn try_from_operands(operands: &[lopdf::Object]) -> Result<Self> {
-        let [x, y] = &operands else {
-            return Err(Error::InvalidPdfObject("TD must have two operands"));
+impl TryFromOperation for MoveTextSetLeading {
+    fn try_from_operation(operation: &Operation) -> Result<Self> {
+        let [ref x, ref y] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 2 },
+            }));
         };
         let tx = x.as_float_f64()?;
         let ty = y.as_float_f64()?;
@@ -158,7 +166,7 @@ impl TextElement {
     fn try_from_string_obj(obj: &lopdf::Object) -> Result<Self> {
         match obj {
             lopdf::Object::String(bytes, _) => Ok(Self::Text(bytes.clone().into_boxed_slice())),
-            _ => Err(Error::InvalidOperands),
+            _ => Err(Error::InvalidPdfObject("text element must be a string")),
         }
     }
 }
@@ -193,9 +201,12 @@ impl ShowText {
     /// Operator: `Tj`, Operands: `string`
     ///
     /// > Show a text string.
-    pub fn try_from_tj_string(operands: &[lopdf::Object]) -> Result<Self> {
-        let [s] = operands else {
-            return Err(Error::InvalidOperands);
+    pub fn try_from_tj_string(operation: &Operation) -> Result<Self> {
+        let [ref s] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 1 },
+            }));
         };
         Ok(Self {
             elements: Box::new([TextElement::try_from_string_obj(s)?]),
@@ -215,9 +226,12 @@ impl ShowText {
     /// > on the writing mode. In the default coordinate system, a positive adjustment has the
     /// > effect of moving the next glyph painted either to the left or down by the given amount.
     /// > Figure 46 shows an example of the effect of passing offsets to TJ.
-    pub fn try_from_tj_array(operands: &[lopdf::Object]) -> Result<Self> {
-        let [lopdf::Object::Array(arr)] = operands else {
-            return Err(Error::InvalidOperands);
+    pub fn try_from_tj_array(operation: &Operation) -> Result<Self> {
+        let [lopdf::Object::Array(ref arr)] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 1 },
+            }));
         };
         let elements = arr
             .iter()
@@ -243,9 +257,12 @@ impl ShowText {
     /// > T*
     /// > string Tj
     /// > ```
-    pub fn try_from_single_quote(operands: &[lopdf::Object]) -> Result<Self> {
-        let [s] = operands else {
-            return Err(Error::InvalidOperands);
+    pub fn try_from_single_quote(operation: &Operation) -> Result<Self> {
+        let [ref s] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 1 },
+            }));
         };
         Ok(Self {
             elements: Box::new([TextElement::try_from_string_obj(s)?]),
@@ -265,9 +282,12 @@ impl ShowText {
     /// > ac Tc
     /// > string '
     /// > ```
-    pub fn try_from_double_quote(operands: &[lopdf::Object]) -> Result<Self> {
-        let [aw, ac, s] = operands else {
-            return Err(Error::InvalidOperands);
+    pub fn try_from_double_quote(operation: &Operation) -> Result<Self> {
+        let [ref aw, ref ac, ref s] = operation.operands[..] else {
+            return Err(Error::Operation(OperationError {
+                operation: operation.clone(),
+                kind: OperationErrorKind::InvalidOperands { expected_size: 3 },
+            }));
         };
         Ok(Self {
             elements: Box::new([TextElement::try_from_string_obj(s)?]),
