@@ -266,8 +266,8 @@ impl SimpleFont {
     pub fn embedded(&self) -> Result<bool> {
         match (&self.descriptor, &self.standard) {
             (Ok(d), _) => Ok(d.font_file_kind.is_some()),
-            (Err(FieldError::Missing), Some(_)) => Ok(false),
-            (Err(FieldError::Missing), None) => Err(Error::MissingField),
+            (Err(FieldError::Missing(_)), Some(_)) => Ok(false),
+            (Err(FieldError::Missing(key)), None) => Err(Error::MissingField(key)),
             (Err(FieldError::Invalid(e)), _) => Err(e.clone()),
         }
     }
@@ -280,7 +280,7 @@ impl SimpleFont {
         };
         match (descriptor_font_bbox, &self.standard) {
             (Ok(bbox), _) => Ok(*bbox),
-            (Err(FieldError::Missing), Some(sf)) => sf.font_bbox(),
+            (Err(FieldError::Missing(_)), Some(sf)) => sf.font_bbox(),
             (Err(e), _) => Err(e.into()),
         }
     }

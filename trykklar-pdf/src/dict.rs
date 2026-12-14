@@ -98,10 +98,10 @@ fn read<'a, T: DictKey>(
             if let Some(abbr_key) = T::ABBREVIATION_KEY {
                 match dict.get(abbr_key) {
                     Ok(entry) => entry,
-                    Err(_) => return Err(FieldError::Missing),
+                    Err(_) => return Err(FieldError::Missing(abbr_key)),
                 }
             } else {
-                return Err(FieldError::Missing);
+                return Err(FieldError::Missing(T::KEY));
             }
         }
         Ok(entry) => entry,
@@ -116,7 +116,7 @@ fn read<'a, T: DictKey>(
 fn into_optional<T>(field: Field<T>) -> OptionalField<T> {
     match field {
         Ok(t) => Some(Ok(t)),
-        Err(FieldError::Missing) => None,
+        Err(FieldError::Missing(_)) => None,
         Err(FieldError::Invalid(e)) => Some(Err(e)),
     }
 }
@@ -129,14 +129,14 @@ pub(crate) fn read_field<'a, T: DictKey + TryFromObject<'a>>(
     let mut dict = dict;
     for _ in 0..PARENT_LIMIT {
         match read(pdf, dict, |id, o| T::try_from_object(pdf, id, o)) {
-            Err(FieldError::Missing) => (),
+            Err(FieldError::Missing(_)) => (),
             field => return field,
         }
         if !T::INHERITABLE {
-            return Err(FieldError::Missing);
+            return Err(FieldError::Missing(T::KEY));
         }
         let Ok(parent) = dict.get(b"Parent") else {
-            return Err(FieldError::Missing);
+            return Err(FieldError::Missing(T::KEY));
         };
         let parent_id = parent.as_reference()?;
         dict = pdf.doc().get_dictionary(parent_id)?;

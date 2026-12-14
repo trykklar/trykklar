@@ -847,11 +847,12 @@ impl BitsPerComponent {
         jpx_info: Option<JpxInfo>,
     ) -> Field<Self> {
         let bits_per_component = if is_mask {
-            if let Ok(obj) = dict.get(b"BitsPerComponent")
+            let key = b"BitsPerComponent";
+            if let Ok(obj) = dict.get(key)
                 && pdf
                     .doc()
                     .dereference(obj)
-                    .map_err(|_| FieldError::Missing)?
+                    .map_err(|_| FieldError::Missing(key))?
                     .1
                     .as_i64()?
                     != 1
@@ -864,11 +865,12 @@ impl BitsPerComponent {
         } else if let Some(info) = &jpx_info {
             info.bit_depth
         } else {
-            let obj = dict.get(b"BitsPerComponent")?;
+            let key = b"BitsPerComponent";
+            let obj = dict.get(key)?;
             let value = pdf
                 .doc()
                 .dereference(obj)
-                .map_err(|_| FieldError::Missing)?
+                .map_err(|_| FieldError::Missing(key))?
                 .1
                 .as_i64()?;
             match value {

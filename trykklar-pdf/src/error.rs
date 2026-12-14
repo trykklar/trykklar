@@ -105,8 +105,8 @@ pub enum Error {
     #[error("object not found: {0:?}")]
     ObjectNotFound(ObjectId),
     /// Required dictionary field not found.
-    #[error("required field missing")]
-    MissingField,
+    #[error("required key /{} missing", String::from_utf8_lossy(.0))]
+    MissingField(&'static [u8]),
     /// Invalid stream filter.
     #[error("invalid filter")]
     InvalidFilter,
@@ -220,7 +220,7 @@ pub enum ResourceKind {
 pub enum FieldError {
     /// Field is missing.
     #[error("field missing")]
-    Missing,
+    Missing(&'static [u8]),
     /// Field value is invalid.
     #[error(transparent)]
     Invalid(#[from] Error),
@@ -257,7 +257,7 @@ impl<T> ResultExt<T> for Result<T> {
 impl From<FieldError> for Error {
     fn from(e: FieldError) -> Self {
         match e {
-            FieldError::Missing => Error::MissingField,
+            FieldError::Missing(key) => Error::MissingField(key),
             FieldError::Invalid(err) => err,
         }
     }

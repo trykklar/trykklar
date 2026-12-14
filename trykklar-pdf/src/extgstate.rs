@@ -1243,7 +1243,7 @@ impl<'a> TryFromObject<'a> for SoftMaskGroupXObject<'a> {
         let resources = read_optional_field(pdf, dict);
         let content = stream.get_plain_content().map_err(Into::into);
         let group = match read_field(pdf, dict) {
-            Err(FieldError::Missing) => {
+            Err(FieldError::Missing(_)) => {
                 return Err(Error::InvalidPdfObject(
                     "soft mask group must be a transparency group",
                 ));

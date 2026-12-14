@@ -197,9 +197,10 @@ impl<'a> TryFromObject<'a> for Ocg {
 
         match obj {
             Object::Dictionary(dict) => {
-                let name = match dict.get_deref(b"Name", pdf.doc()) {
+                let key = b"Name";
+                let name = match dict.get_deref(key, pdf.doc()) {
                     Ok(v) => decode_text_string(v).map_err(Into::into),
-                    Err(..) => Err(FieldError::Missing),
+                    Err(..) => Err(FieldError::Missing(key)),
                 };
                 let intent = match read_optional_field(pdf, dict) {
                     Some(val) => val,

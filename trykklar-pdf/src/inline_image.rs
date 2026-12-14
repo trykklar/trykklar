@@ -207,7 +207,8 @@ pub struct InlineBitsPerComponent(u8);
 
 impl InlineBitsPerComponent {
     fn resolve(pdf: &Pdf, dict: &Dictionary, is_mask: bool) -> Field<Self> {
-        let obj = match dict.get(b"BitsPerComponent") {
+        let bpc_key = b"BitsPerComponent";
+        let obj = match dict.get(bpc_key) {
             Ok(obj) => Some(obj),
             Err(_) => dict.get(b"BPC").ok(),
         };
@@ -217,7 +218,7 @@ impl InlineBitsPerComponent {
                 && pdf
                     .doc()
                     .dereference(obj)
-                    .map_err(|_| FieldError::Missing)?
+                    .map_err(|_| FieldError::Missing(bpc_key))?
                     .1
                     .as_i64()?
                     != 1
@@ -228,11 +229,11 @@ impl InlineBitsPerComponent {
             }
             1
         } else {
-            let obj = obj.ok_or(FieldError::Missing)?;
+            let obj = obj.ok_or(FieldError::Missing(bpc_key))?;
             let value = pdf
                 .doc()
                 .dereference(obj)
-                .map_err(|_| FieldError::Missing)?
+                .map_err(|_| FieldError::Missing(bpc_key))?
                 .1
                 .as_i64()?;
             match value {
