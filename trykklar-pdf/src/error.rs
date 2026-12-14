@@ -64,9 +64,6 @@ pub enum Error {
     /// Operation Error
     #[error(transparent)]
     Operation(#[from] OperationError),
-    /// The graphics stack (q/Q mechanism) is inbalanced.
-    #[error("invalid graphics stack")]
-    InvalidGraphicsStack,
     /// Invalid text rendering mode.
     #[error("invalid text rendering mode {value}")]
     InvalidTextRenderingMode {
@@ -85,12 +82,6 @@ pub enum Error {
     /// Invalid color space within a nested pattern.
     #[error("invalid colorspace with nested patterns")]
     InvalidColorSpaceNestedPattern,
-    /// Invalid optional content stack.
-    #[error("invalid oc stack")]
-    InvalidOcStack,
-    /// Invalid compatibility section stack
-    #[error("invalid compatibility section stack")]
-    InvalidCompatibilitySectionStack,
     /// Specified resource could not be found.
     #[error("{kind:?} resource /{} not found", String::from_utf8_lossy(.key))]
     ResourceNotFound {
@@ -99,6 +90,9 @@ pub enum Error {
         /// Key
         key: Vec<u8>,
     },
+    /// Unbalanced content stack.
+    #[error("unbalanced {0}")]
+    UnbalancedStack(#[from] StackKind),
     /// Object cound not be found in PDF.
     #[error("object {} {} R not found", .0.0, .0.1)]
     ObjectNotFound(ObjectId),
@@ -170,6 +164,20 @@ pub enum LimitError {
     /// OC config order depth exceeded.
     #[error("OC config order depth exceeded: depth {0}")]
     OcConfigOrderDepth(usize),
+}
+
+/// Content Stack Kind
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum StackKind {
+    /// Graphics state.
+    #[error("graphics state")]
+    GraphicsState,
+    /// OC stack
+    #[error("optional content")]
+    OptionalContent,
+    /// Compatibility section
+    #[error("compatibility section")]
+    CompatibilitySection,
 }
 
 /// PDF page could not be found.

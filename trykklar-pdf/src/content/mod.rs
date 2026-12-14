@@ -7,7 +7,7 @@ mod state;
 mod transformation;
 pub mod write_operator;
 use crate::content::write_operator::{TryIntoOperation, WriteOperation};
-use crate::error::{LimitError, ResultExt};
+use crate::error::{LimitError, ResultExt, StackKind};
 use crate::font::{CMapEncoding, FontKind};
 use crate::geometry::{BBox, CurrentPath, PathElement, Point};
 use crate::optional_content::Oc;
@@ -757,7 +757,7 @@ impl<'a> ContentWalker<'a> {
             Operator::SaveGraphicsState => self.graphics_stack.push(self.graphics_state.clone()),
             Operator::RestoreGraphicsState => match self.graphics_stack.pop() {
                 Some(gs) => self.graphics_state = gs,
-                None => return Err(crate::Error::InvalidGraphicsStack),
+                None => return Err(Error::UnbalancedStack(StackKind::GraphicsState)),
             },
             Operator::SetStrokingColorSpace(cs, c) => {
                 self.graphics_state.stroking.color_space = cs;
@@ -852,7 +852,7 @@ impl<'a> ContentWalker<'a> {
                 if self.oc_stack.len() > self.oc_floor {
                     self.oc_stack.pop();
                 } else {
-                    return Err(Error::InvalidOcStack);
+                    return Err(Error::UnbalancedStack(StackKind::OptionalContent));
                 }
             }
             Operator::BeginCompatibilitySection => self.comp_section_stack += 1,
@@ -860,7 +860,7 @@ impl<'a> ContentWalker<'a> {
                 if self.comp_section_stack > self.comp_section_floor {
                     self.comp_section_stack -= 1;
                 } else {
-                    return Err(Error::InvalidCompatibilitySectionStack);
+                    return Err(Error::UnbalancedStack(StackKind::CompatibilitySection));
                 }
             }
             Operator::SetLineWidth(width) => self.graphics_state.line_width = width,
