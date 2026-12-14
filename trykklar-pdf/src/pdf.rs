@@ -1,6 +1,7 @@
 //! PDF Document
 use crate::datetime::PdfDate;
 use crate::dict::read_optional_field;
+use crate::error::PageError;
 use crate::info::{Info, InfoMut, ModDate};
 use crate::optional_content::OCProperties;
 use crate::page::{PdfPage, PdfPageId, PdfPageMut};
@@ -87,10 +88,12 @@ impl Pdf {
 
     /// Returns the page.
     pub fn page(&self, number: u32) -> Result<PdfPage<'_>> {
-        let lopdf_number = number.checked_add(1).ok_or(Error::PageNotFound)?;
+        let lopdf_number = number
+            .checked_add(1)
+            .ok_or(Error::Page(PageError::NotFoundByIndex(number)))?;
         match self.doc.get_pages().get(&lopdf_number) {
             Some(&id) => Ok(PdfPage::new(self, PdfPageId::new(id))?),
-            None => Err(Error::PageNotFound),
+            None => Err(Error::Page(PageError::NotFoundByIndex(number))),
         }
     }
 
@@ -106,16 +109,18 @@ impl Pdf {
             .page_iter()
             .enumerate()
             .find(|p| p.1 == id.get())
-            .ok_or(Error::PageNotFound)?
+            .ok_or(Error::Page(PageError::NotFoundById(id)))?
             .0 as u32)
     }
 
     /// Returns the mutable page.
     pub fn page_mut(&mut self, number: u32) -> Result<PdfPageMut<'_>> {
-        let lopdf_number = number.checked_add(1).ok_or(Error::PageNotFound)?;
+        let lopdf_number = number
+            .checked_add(1)
+            .ok_or(Error::Page(PageError::NotFoundByIndex(number)))?;
         match self.doc.get_pages().get(&lopdf_number) {
             Some(&id) => Ok(PdfPageMut::new(self, PdfPageId::new(id))),
-            None => Err(Error::PageNotFound),
+            None => Err(Error::Page(PageError::NotFoundByIndex(number))),
         }
     }
 
@@ -222,7 +227,10 @@ mod tests {
         assert!(pdf.page(0).is_ok());
         // Error page numbers
         [1, 2, u32::MAX].iter().for_each(|&number| {
-            assert!(matches!(pdf.page(number), Err(Error::PageNotFound)));
+            assert!(matches!(
+                pdf.page(number),
+                Err(Error::Page(PageError::NotFoundByIndex(_)))
+            ));
         });
         Ok(())
     }

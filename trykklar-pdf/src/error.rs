@@ -1,4 +1,5 @@
 //! Error and Result types
+use crate::page::PdfPageId;
 use lopdf::ObjectId;
 use std::fs::File;
 use std::io::{BufWriter, IntoInnerError};
@@ -38,9 +39,9 @@ pub enum Error {
     /// Value is not finite.
     #[error("non finite value")]
     NonFinite,
-    /// PDF page could not be found.
-    #[error("Page not found")]
-    PageNotFound,
+    /// PDF Page Error.
+    #[error(transparent)]
+    Page(#[from] PageError),
     /// Page wide `/UserUnit` is not finite and not positive.
     #[error("invalid user unit {value}, should be finite and positive")]
     InvalidUserUnit {
@@ -147,6 +148,17 @@ pub enum LimitError {
     /// OC config order depth exceeded.
     #[error("OC config order depth exceeded: depth {0}")]
     OcConfigOrderDepth(usize),
+}
+
+/// PDF page could not be found.
+#[derive(Debug, Clone, Copy, thiserror::Error)]
+pub enum PageError {
+    /// PDF page could not be found by index.
+    #[error("Page not found by index: {0}. Index starts with 0.")]
+    NotFoundByIndex(u32),
+    /// PDF page could not be found by Id.
+    #[error("Page not found by id.")]
+    NotFoundById(PdfPageId),
 }
 
 /// Object type Kind
