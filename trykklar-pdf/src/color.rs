@@ -703,7 +703,10 @@ impl ColorSpace {
                         );
                     }
                 }
-                return Err(Error::UndefinedColorSpace);
+                return Err(Error::ResourceNotFound {
+                    kind: crate::error::ResourceKind::ColorSpace,
+                    key: key_name.to_owned(),
+                });
             }
         };
         Ok(cs)
