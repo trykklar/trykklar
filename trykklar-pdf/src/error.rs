@@ -100,7 +100,7 @@ pub enum Error {
         key: Vec<u8>,
     },
     /// Object cound not be found in PDF.
-    #[error("object not found: {0:?}")]
+    #[error("object {} {} R not found", .0.0, .0.1)]
     ObjectNotFound(ObjectId),
     /// Required dictionary field not found.
     #[error("required key /{} missing", String::from_utf8_lossy(.0))]
