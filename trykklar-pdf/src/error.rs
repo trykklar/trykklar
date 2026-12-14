@@ -47,9 +47,9 @@ pub enum Error {
         /// Parsed user unit value.
         value: f64,
     },
-    /// In combination with `INHERITABLE` dict key the parent recursion lookup limit exceeded.
-    #[error("parent limit exceeded")]
-    ParentLimit,
+    /// Limit hitted.
+    #[error(transparent)]
+    Limit(#[from] LimitError),
     /// PDF object is invalid.
     #[error("invalid PDF object: {0}")]
     InvalidPdfObject(&'static str),
@@ -86,12 +86,6 @@ pub enum Error {
     /// Invalid color space within a nested pattern.
     #[error("invalid colorspace with nested patterns")]
     InvalidColorSpaceNestedPattern,
-    /// Content walker depth limit exceeded.
-    #[error("max content walker depth reached")]
-    ContentWalkerDepthExceeded,
-    /// Oc config order depth limit exceeded.
-    #[error("oc config order depth reached")]
-    OcConfigOrderDepthExceeded,
     /// Invalid optional content stack.
     #[error("invalid oc stack")]
     InvalidOcStack,
@@ -109,9 +103,6 @@ pub enum Error {
     /// Object cound not be found in PDF.
     #[error("object not found: {0:?}")]
     ObjectNotFound(ObjectId),
-    /// Dereferencing recursion limit exceeded.
-    #[error("reference limit reached")]
-    ReferenceLimit,
     /// Required dictionary field not found.
     #[error("required field missing")]
     MissingField,
@@ -141,6 +132,23 @@ pub enum Error {
     InvalidGtsPdfxConformance(String),
 }
 
+/// Limit Error
+#[derive(Debug, Clone, Copy, thiserror::Error)]
+pub enum LimitError {
+    /// Inheritance parent depth exceeded.
+    #[error("inheritance parent depth exceeded: depth {0}")]
+    ParentDepth(usize),
+    /// Reference depth exceeded.
+    #[error("reference depth exceeded: depth {0}")]
+    ReferenceDepth(usize),
+    /// Content walker depth exceeded.
+    #[error("content walker depth exceeded: depth {0}")]
+    ContentWalkerDepth(usize),
+    /// OC config order depth exceeded.
+    #[error("OC config order depth exceeded: depth {0}")]
+    OcConfigOrderDepth(usize),
+}
+
 /// Object type Kind
 #[derive(thiserror::Error, Debug, Clone, Copy)]
 pub enum ObjectTypeKind {
@@ -164,7 +172,8 @@ impl From<&'static str> for ObjectTypeKind {
 impl From<lopdf::Error> for Error {
     fn from(value: lopdf::Error) -> Self {
         match value {
-            lopdf::Error::ReferenceLimit => Self::ReferenceLimit,
+            // See lopdf DEREF_LIMIT
+            lopdf::Error::ReferenceLimit => Self::Limit(LimitError::ReferenceDepth(128)),
             lopdf::Error::ObjectType { expected, found } => Self::WrongObjectType {
                 expected: expected.into(),
                 found: found.into(),

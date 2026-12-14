@@ -7,7 +7,7 @@ mod state;
 mod transformation;
 pub mod write_operator;
 use crate::content::write_operator::{TryIntoOperation, WriteOperation};
-use crate::error::ResultExt;
+use crate::error::{LimitError, ResultExt};
 use crate::font::{CMapEncoding, FontKind};
 use crate::geometry::{BBox, CurrentPath, PathElement, Point};
 use crate::optional_content::Oc;
@@ -470,7 +470,9 @@ impl<'a> ContentWalker<'a> {
         let line_matrix = Ok(Matrix::IDENTITY);
         let depth = self.depth + 1;
         if depth > Self::MAX_DEPTH {
-            return Err(Error::ContentWalkerDepthExceeded);
+            return Err(Error::Limit(LimitError::ContentWalkerDepth(
+                Self::MAX_DEPTH,
+            )));
         }
         let mut content_stack = self.content_stack.clone();
         content_stack.push(ContentReference::Form(form.id()));
@@ -547,7 +549,9 @@ impl<'a> ContentWalker<'a> {
         let line_matrix = Ok(Matrix::IDENTITY);
         let depth = self.depth + 1;
         if depth > Self::MAX_DEPTH {
-            return Err(Error::ContentWalkerDepthExceeded);
+            return Err(Error::Limit(LimitError::ContentWalkerDepth(
+                Self::MAX_DEPTH,
+            )));
         }
         let mut content_stack = self.content_stack.clone();
         content_stack.push(ContentReference::TilingPattern(tiling_pattern.id()));

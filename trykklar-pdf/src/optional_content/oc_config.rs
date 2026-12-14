@@ -4,7 +4,7 @@
 
 use crate::codec::{TryFromObject, TryIntoObject, deref_name};
 use crate::dict::{self, DictKey, read_optional_field};
-use crate::error::{OptionalField, OptionalFieldExt, ResultExt};
+use crate::error::{LimitError, OptionalField, OptionalFieldExt, ResultExt};
 use crate::optional_content::{Oc, Ocg, Ocgs, OcmdPolicy};
 use crate::{Error, Intent, Pdf, Result};
 use lopdf::{Dictionary, Object, ObjectId, decode_text_string, text_string};
@@ -706,7 +706,9 @@ fn d_order_from_array<'a>(
     depth: usize,
 ) -> Result<Vec<DOrderItem>> {
     if depth > D_ORDER_DEPTH_LIMIT {
-        return Err(Error::OcPropertiesNotFound);
+        return Err(Error::Limit(LimitError::OcConfigOrderDepth(
+            D_ORDER_DEPTH_LIMIT,
+        )));
     }
 
     let mut items = Vec::new();

@@ -141,7 +141,9 @@ pub(crate) fn read_field<'a, T: DictKey + TryFromObject<'a>>(
         let parent_id = parent.as_reference()?;
         dict = pdf.doc().get_dictionary(parent_id)?;
     }
-    Err(FieldError::Invalid(Error::ParentLimit))
+    Err(FieldError::Invalid(Error::Limit(
+        crate::error::LimitError::ParentDepth(PARENT_LIMIT),
+    )))
 }
 
 /// Reads the optional field in a dictionary wrt. dereference and inheritance.
