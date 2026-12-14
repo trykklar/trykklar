@@ -21,9 +21,9 @@ impl From<IntoInnerError<BufWriter<File>>> for Error {
 /// Error
 #[derive(thiserror::Error, Debug, Clone)]
 pub enum Error {
-    /// Lopdf Error
-    #[error("PDF error: {0}")]
-    Lopdf(#[source] Arc<lopdf::Error>),
+    /// PDF Parse Error
+    #[error("PDF parse error: {0}")]
+    Parse(#[source] Arc<lopdf::Error>),
     /// IO Error
     #[error("IO error: {0}")]
     Io(#[source] Arc<std::io::Error>),
@@ -179,7 +179,7 @@ impl From<lopdf::Error> for Error {
                 found: found.into(),
             },
             lopdf::Error::ObjectNotFound(object_id) => Self::ObjectNotFound(object_id),
-            other => Self::Lopdf(Arc::new(other)),
+            other => Self::Parse(Arc::new(other)),
         }
     }
 }
