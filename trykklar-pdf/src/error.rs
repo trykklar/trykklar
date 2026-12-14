@@ -7,6 +7,7 @@ use std::io::{BufWriter, IntoInnerError};
 use std::num::TryFromIntError;
 use std::ops::Deref;
 use std::sync::Arc;
+use time::OffsetDateTime;
 
 impl From<std::io::Error> for Error {
     fn from(e: std::io::Error) -> Self {
@@ -96,12 +97,9 @@ pub enum Error {
     /// Explicit unsupported spec.
     #[error("unsupported: {0}")]
     Unsupported(&'static str),
-    /// Date parsing error
-    #[error("date parsing error")]
-    DateParsing,
-    /// Date formatting error
-    #[error("date formatting error")]
-    DateFormat,
+    /// Date Error.
+    #[error(transparent)]
+    Date(#[from] DateErrorKind),
     /// Int parsing error
     #[error("int parsing error")]
     IntParsing(#[from] TryFromIntError),
@@ -138,6 +136,17 @@ pub enum OperationErrorKind {
         /// Expected operands size
         expected_size: usize,
     },
+}
+
+/// Date Error Kind
+#[derive(Debug, Clone, thiserror::Error)]
+pub enum DateErrorKind {
+    /// Date parsing error
+    #[error("date parsing error")]
+    Parsing(String),
+    /// Date formatting error
+    #[error("date formatting error")]
+    Format(OffsetDateTime),
 }
 
 /// Limit Error

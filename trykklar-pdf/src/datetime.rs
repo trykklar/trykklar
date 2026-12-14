@@ -1,5 +1,6 @@
 //! PDF Datetime
 use crate::codec::{TryFromObject, TryIntoObject};
+use crate::error::DateErrorKind;
 use crate::{Error, Pdf, Result};
 use lopdf::{Object, decode_text_string, text_string};
 use std::num::NonZero;
@@ -29,7 +30,7 @@ impl PdfDate {
     /// Creates a new [`PdfDate`].
     pub fn try_new(date: OffsetDateTime) -> Result<Self> {
         if !(0..=9999).contains(&date.year()) || date.offset().seconds_past_minute() != 0 {
-            return Err(Error::DateFormat);
+            return Err(Error::Date(DateErrorKind::Format(date)));
         }
         Ok(Self(date))
     }
@@ -51,7 +52,7 @@ impl PdfDate {
     pub fn to_rfc3339(&self) -> Result<String> {
         match self.0.format(&well_known::Rfc3339) {
             Ok(d) => Ok(d),
-            _ => Err(Error::DateFormat),
+            _ => Err(Error::Date(DateErrorKind::Format(self.0))),
         }
     }
 
@@ -59,7 +60,7 @@ impl PdfDate {
     pub fn to_rfc2822(&self) -> Result<String> {
         match self.0.format(&well_known::Rfc2822) {
             Ok(d) => Ok(d),
-            _ => Err(Error::DateFormat),
+            _ => Err(Error::Date(DateErrorKind::Format(self.0))),
         }
     }
 
@@ -67,14 +68,14 @@ impl PdfDate {
     pub fn to_iso8601(&self) -> Result<String> {
         match self.0.format(&well_known::Iso8601::DEFAULT) {
             Ok(d) => Ok(d),
-            _ => Err(Error::DateFormat),
+            _ => Err(Error::Date(DateErrorKind::Format(self.0))),
         }
     }
 
     fn try_to_pdf_date_string(&self) -> Result<String> {
         self.0
             .format(PDF_DATE_ENCODE)
-            .map_err(|_| Error::DateFormat)
+            .map_err(|_| Error::Date(DateErrorKind::Format(self.0)))
     }
 }
 
@@ -92,7 +93,7 @@ impl TryFrom<String> for PdfDate {
         let mut p = Parsed::new();
         match p.parse_items(s.as_bytes(), PDF_DATE) {
             Ok([]) => {}
-            _ => return Err(Error::DateParsing),
+            _ => return Err(Error::Date(DateErrorKind::Parsing(value))),
         };
         // > The default values for MM and DD shall be both 01
         if p.month().is_none() {
@@ -116,7 +117,7 @@ impl TryFrom<String> for PdfDate {
         // > HH followed by APOSTROPHE (U+0027) (') shall be the absolute value of the offset from
         // > UT in hours (00–23)
         if p.offset_hour().is_some_and(|h| h.abs() > 23) {
-            return Err(Error::DateParsing);
+            return Err(Error::Date(DateErrorKind::Parsing(value)));
         }
         // > and the LATIN CAPITAL LETTER Z signifies that local time is equal to UT. If no UT
         // > information is specified, the relationship of the specified time to UT shall be
@@ -128,7 +129,7 @@ impl TryFrom<String> for PdfDate {
             }
         }
         let Ok(date) = OffsetDateTime::try_from(p) else {
-            return Err(Error::DateParsing);
+            return Err(Error::Date(DateErrorKind::Parsing(value)));
         };
         Ok(Self(date))
     }
