@@ -81,7 +81,7 @@ impl<'a> TryFrom<&'a mut Pdf> for OCPropertiesMut<'a> {
         let catalog_id = catalog.id();
         let id = catalog
             .oc_properties()
-            .ok_or(Error::OcPropertiesNotFound)??
+            .ok_or(Error::MissingField(OCProperties::KEY))??
             .id();
 
         Ok(Self {

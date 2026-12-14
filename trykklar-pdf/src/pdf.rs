@@ -37,7 +37,8 @@ impl Pdf {
 
     /// Returns the pdf catalog.
     pub fn catalog(&self) -> Result<Catalog<'_>> {
-        match self.doc.trailer.get(b"Root") {
+        let key = b"Root";
+        match self.doc.trailer.get(key) {
             Ok(obj) => match self.doc.dereference(obj) {
                 Ok((Some(id), Object::Dictionary(dict))) => Ok(Catalog {
                     pdf: self,
@@ -46,7 +47,7 @@ impl Pdf {
                 }),
                 _ => Err(Error::InvalidPdfObject("catalog needs to be a dictionary")),
             },
-            Err(_) => Err(Error::CatalogNotFound),
+            Err(_) => Err(Error::MissingField(key)),
         }
     }
 

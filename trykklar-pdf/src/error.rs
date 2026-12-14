@@ -56,12 +56,6 @@ pub enum Error {
     /// PDF object is invalid.
     #[error("invalid PDF object: {0}")]
     InvalidPdfObject(&'static str),
-    /// PDF catalog could not be found.
-    #[error("pdf catalog not found")]
-    CatalogNotFound,
-    /// PDF oc properties could not be found.
-    #[error("pdf oc properties not found")]
-    OcPropertiesNotFound,
     /// Operation Error
     #[error(transparent)]
     Operation(#[from] OperationError),
