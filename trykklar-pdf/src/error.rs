@@ -70,18 +70,9 @@ pub enum Error {
         /// Parsed text rendering mode value.
         value: i64,
     },
-    /// Undefined color space.
-    #[error("undefined colorspace")]
-    UndefinedColorSpace,
-    /// Invalid color space.
-    #[error("invalid colorspace")]
-    InvalidColorSpace,
-    /// Invalid ICC profile.
-    #[error("invalid icc profile")]
-    InvalidIccProfile,
-    /// Invalid color space within a nested pattern.
-    #[error("invalid colorspace with nested patterns")]
-    InvalidColorSpaceNestedPattern,
+    /// Colorspace Error.
+    #[error(transparent)]
+    ColorSpace(#[from] ColorSpaceErrorKind),
     /// Specified resource could not be found.
     #[error("{kind:?} resource /{} not found", String::from_utf8_lossy(.key))]
     ResourceNotFound {
@@ -178,6 +169,23 @@ pub enum StackKind {
     /// Compatibility section
     #[error("compatibility section")]
     CompatibilitySection,
+}
+
+/// ColorSpace Error Kind
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ColorSpaceErrorKind {
+    /// Undefined.
+    #[error("undefined colorspace")]
+    Undefined,
+    /// Invalid.
+    #[error("invalid colorspace")]
+    Invalid,
+    /// Invalid color space within a nested pattern.
+    #[error("invalid colorspace within nested patterns")]
+    NestedPattern,
+    /// Invalid ICC colorspace.
+    #[error("invalid icc colorspace")]
+    Icc,
 }
 
 /// PDF page could not be found.

@@ -4,7 +4,7 @@
 
 use crate::codec::TryFromObject;
 use crate::dict::{DictKey, read_field, read_optional_field};
-use crate::error::{FieldError, FieldExt};
+use crate::error::{ColorSpaceErrorKind, FieldError, FieldExt};
 use crate::resources::ContentResources;
 use crate::stream::InlineImageStreamFilter;
 use crate::{ColorSpace, Error, Field, ImageKind, Pdf, Result};
@@ -79,7 +79,7 @@ impl InlineImage {
         } else {
             let colorspace = match dict.get(b"ColorSpace").or_else(|_| dict.get(b"CS")) {
                 Ok(cs) => ColorSpace::parse_object(cs, content_resources, pdf, 0, true),
-                Err(_) => Err(Error::UndefinedColorSpace),
+                Err(_) => Err(Error::ColorSpace(ColorSpaceErrorKind::Undefined)),
             };
             colorspace
                 .map(|cs| ImageKind::Sampled { colorspace: cs })

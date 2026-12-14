@@ -2,7 +2,9 @@
 use crate::codec::{TryFromObject, deref_array, deref_name};
 use crate::content::ResolvedCache;
 use crate::dict::{DictKey, read_field};
-use crate::error::{Field, FieldExt, OperationError, OperationErrorKind, ResultExt};
+use crate::error::{
+    ColorSpaceErrorKind, Field, FieldExt, OperationError, OperationErrorKind, ResultExt,
+};
 use crate::resources::ContentResources;
 use crate::{Error, ImageId, Pdf, Result, ShadingPattern, TilingPattern};
 use lopdf::{Object, ObjectId};
@@ -170,7 +172,7 @@ impl DeviceN {
     /// Creates a new DeviceN color space, requiring names vec to be not empty.
     pub fn try_new(names: Vec<ColorantName>, alternate: ColorSpace) -> Result<Self> {
         if names.is_empty() {
-            return Err(Error::InvalidColorSpace);
+            return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
         }
         Ok(Self { names, alternate })
     }
@@ -215,14 +217,16 @@ impl IccProfileId {
         let embedded: [u8; 16] = content
             .get(84..100)
             .and_then(|s| s.try_into().ok())
-            .ok_or(Error::InvalidIccProfile)?;
+            .ok_or(Error::ColorSpace(ColorSpaceErrorKind::Icc))?;
         if embedded != [0u8; 16] {
             return Ok(IccProfileId(embedded));
         }
         let mut buf = content.to_vec();
         // zero flags and rendering intent
         for range in [44..48, 64..68] {
-            buf.get_mut(range).ok_or(Error::InvalidIccProfile)?.fill(0);
+            buf.get_mut(range)
+                .ok_or(Error::ColorSpace(ColorSpaceErrorKind::Icc))?
+                .fill(0);
         }
         Ok(IccProfileId(md5::compute(&buf).into()))
     }
@@ -355,7 +359,7 @@ pub enum IccProfileColorSpace {
 impl IccProfileColorSpace {
     fn from_profile(content: &[u8]) -> Result<Self> {
         let colorspace = match content.get(16..20) {
-            None => return Err(Error::InvalidIccProfile),
+            None => return Err(Error::ColorSpace(ColorSpaceErrorKind::Icc)),
             Some(cs) => match cs.trim_ascii() {
                 b"XYZ" => Self::Xyz,
                 b"Lab" => Self::Lab,
@@ -382,7 +386,7 @@ impl IccProfileColorSpace {
                 b"DCLR" => Self::Colour13,
                 b"ECLR" => Self::Colour14,
                 b"FCLR" => Self::Colour15,
-                _ => return Err(Error::InvalidIccProfile),
+                _ => return Err(Error::ColorSpace(ColorSpaceErrorKind::Icc)),
             },
         };
         Ok(colorspace)
@@ -685,7 +689,7 @@ impl ColorSpace {
     ) -> Result<Self> {
         let cycle_count = cycle_count + 1;
         if cycle_count >= Self::MAX_CYCLES {
-            return Err(Error::InvalidColorSpace);
+            return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
         }
         let cs = match name {
             b"DeviceGray" => Self::DeviceGray,
@@ -728,7 +732,7 @@ impl ColorSpace {
     ) -> Result<Self> {
         let cycle_count = cycle_count + 1;
         if cycle_count >= Self::MAX_CYCLES {
-            return Err(Error::InvalidColorSpace);
+            return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
         }
         let (_, obj) = pdf.doc().dereference(obj)?;
         match obj {
@@ -737,7 +741,7 @@ impl ColorSpace {
             }
             Object::Array(arr) => {
                 let Some(Object::Name(cs_name)) = arr.first() else {
-                    return Err(Error::InvalidColorSpace);
+                    return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
                 };
                 let cs = match cs_name.as_slice() {
                     b"CalGray" => Self::CalGray,
@@ -745,13 +749,13 @@ impl ColorSpace {
                     b"Lab" => Self::Lab,
                     b"ICCBased" => {
                         let Some(stream_obj) = arr.get(1) else {
-                            return Err(Error::InvalidColorSpace);
+                            return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
                         };
                         Self::IccBased(Arc::new(IccBased::resolve(stream_obj, pdf)?))
                     }
                     b"Indexed" => {
                         let [_, ref base_obj, ref _hival, ref _lookup] = arr[..] else {
-                            return Err(Error::InvalidColorSpace);
+                            return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
                         };
                         let base = Self::parse_object(
                             base_obj,
@@ -764,7 +768,7 @@ impl ColorSpace {
                     }
                     b"I" if in_inline_image => {
                         let [_, ref base_obj, ref _hival, ref _lookup] = arr[..] else {
-                            return Err(Error::InvalidColorSpace);
+                            return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
                         };
                         let base = Self::parse_object(
                             base_obj,
@@ -785,7 +789,7 @@ impl ColorSpace {
                                 in_inline_image,
                             )?;
                             if matches!(base, Self::Pattern(..)) {
-                                return Err(Error::InvalidColorSpaceNestedPattern);
+                                return Err(Error::ColorSpace(ColorSpaceErrorKind::NestedPattern));
                             }
                             Self::Pattern(Some(base.into()))
                         }
@@ -793,7 +797,7 @@ impl ColorSpace {
                     },
                     b"Separation" => {
                         let Some(arr_el) = arr.get(1) else {
-                            return Err(Error::InvalidColorSpace);
+                            return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
                         };
                         let colorant_bytes = deref_name(arr_el, pdf)?;
 
@@ -805,7 +809,8 @@ impl ColorSpace {
                             }
                         };
                         let alternate = Self::parse_object(
-                            arr.get(2).ok_or(Error::InvalidColorSpace)?,
+                            arr.get(2)
+                                .ok_or(Error::ColorSpace(ColorSpaceErrorKind::Invalid))?,
                             content_resources,
                             pdf,
                             cycle_count,
@@ -821,14 +826,16 @@ impl ColorSpace {
                     }
                     b"DeviceN" => {
                         let Some(arr_el) = arr.get(1) else {
-                            return Err(Error::InvalidColorSpace);
+                            return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
                         };
                         let name_objects = deref_array(arr_el, pdf)?;
                         let mut names: Vec<ColorantName> = Vec::new();
                         for name_obj in name_objects {
                             let name_bytes = deref_name(name_obj, pdf)?;
                             let colorant_name = match name_bytes {
-                                b"All" => return Err(Error::InvalidColorSpace),
+                                b"All" => {
+                                    return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
+                                }
                                 b"None" => ColorantName::None,
                                 other => {
                                     ColorantName::Name(String::from_utf8_lossy(other).into_owned())
@@ -837,7 +844,8 @@ impl ColorSpace {
                             names.push(colorant_name);
                         }
                         let alternate = Self::parse_object(
-                            arr.get(2).ok_or(Error::InvalidColorSpace)?,
+                            arr.get(2)
+                                .ok_or(Error::ColorSpace(ColorSpaceErrorKind::Invalid))?,
                             content_resources,
                             pdf,
                             cycle_count,
@@ -846,11 +854,11 @@ impl ColorSpace {
                         Self::DeviceN(DeviceN::try_new(names, alternate)?.into())
                     }
 
-                    _ => return Err(Error::InvalidColorSpace),
+                    _ => return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid)),
                 };
                 Ok(cs)
             }
-            _ => Err(Error::InvalidColorSpace),
+            _ => Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid)),
         }
     }
 }

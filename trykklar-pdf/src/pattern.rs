@@ -4,8 +4,8 @@ use crate::codec::TryFromObject;
 use crate::content::write_operator::WriteOperations;
 use crate::dict::{DictKey, read_field, read_field_with_fn, read_optional_field};
 use crate::error::{
-    Field, FieldError, FieldExt, OptionalField, OptionalFieldExt, ResourceKind, ResultExt,
-    ResultExtDeref,
+    ColorSpaceErrorKind, Field, FieldError, FieldExt, OptionalField, OptionalFieldExt,
+    ResourceKind, ResultExt, ResultExtDeref,
 };
 use crate::page::PdfPageId;
 use crate::resources::{
@@ -384,9 +384,9 @@ impl Shading {
             ColorSpace::parse_object(obj, content_resources, pdf, 0, false)
         }) {
             // As in the spec defined, Pattern colorspace is not allowed.
-            Ok(ColorSpace::Pattern(_)) => {
-                Err(FieldError::Invalid(Error::InvalidColorSpaceNestedPattern))
-            }
+            Ok(ColorSpace::Pattern(_)) => Err(FieldError::Invalid(Error::ColorSpace(
+                ColorSpaceErrorKind::NestedPattern,
+            ))),
             cs => cs,
         };
         let bbox = read_optional_field(pdf, dict);

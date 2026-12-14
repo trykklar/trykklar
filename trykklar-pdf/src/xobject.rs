@@ -4,8 +4,8 @@ use crate::color::{ColorSpace, IccBased, IccProfileColorSpace};
 use crate::content::write_operator::WriteOperations;
 use crate::dict::{self, DictKey, read_field, read_optional_field, read_optional_field_with_fn};
 use crate::error::{
-    Field, FieldError, FieldExt, OptionalField, OptionalFieldExt, ResourceKind, ResultExt,
-    ResultExtDeref,
+    ColorSpaceErrorKind, Field, FieldError, FieldExt, OptionalField, OptionalFieldExt,
+    ResourceKind, ResultExt, ResultExtDeref,
 };
 use crate::extgstate::{NonStrokingAlpha, StrokingAlpha};
 use crate::geometry::Rect;
@@ -623,7 +623,7 @@ impl SoftMaskImageXObject {
                     filter.as_ref().map(|f| f.get_last()),
                     Ok(Some(Ok(FilterName::JPXDecode)))
                 ) => {}
-            Err(_) => return Err(Error::UndefinedColorSpace),
+            Err(_) => return Err(Error::ColorSpace(ColorSpaceErrorKind::Undefined)),
         }
 
         Ok(Self {
@@ -736,7 +736,7 @@ impl ImageXObject {
             let colorspace = match dict.get(b"ColorSpace") {
                 Ok(cs) => ColorSpace::parse_object(cs, content_resources, pdf, 0, false),
                 Err(_) if let Some(ref info) = jpx_info => Ok(info.colorspace.clone()),
-                Err(_) => Err(Error::UndefinedColorSpace),
+                Err(_) => Err(Error::ColorSpace(ColorSpaceErrorKind::Undefined)),
             };
             colorspace
                 .map(|cs| ImageKind::Sampled { colorspace: cs })
@@ -894,7 +894,7 @@ struct JpxInfo {
 fn jpx_info(id: ImageId, stream: &Stream) -> Result<JpxInfo> {
     let img =
         hayro_jpeg2000::Image::new(&stream.content, &hayro_jpeg2000::DecodeSettings::default())
-            .map_err(|_| Error::InvalidColorSpace)?;
+            .map_err(|_| Error::ColorSpace(ColorSpaceErrorKind::Invalid))?;
     let colorspace = match img.color_space() {
         JpxColorSpace::Gray => ColorSpace::DeviceGray,
         JpxColorSpace::RGB => ColorSpace::DeviceRgb,
@@ -907,7 +907,9 @@ fn jpx_info(id: ImageId, stream: &Stream) -> Result<JpxInfo> {
             profile,
             *num_channels,
         )?)),
-        JpxColorSpace::Unknown { .. } => return Err(Error::InvalidColorSpace),
+        JpxColorSpace::Unknown { .. } => {
+            return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
+        }
     };
     let bit_depth = img.original_bit_depth();
     Ok(JpxInfo {
