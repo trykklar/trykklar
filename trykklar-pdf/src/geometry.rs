@@ -480,9 +480,10 @@ impl TryFromObject<'_> for Rect<UserSpace> {
             Object::Array(array) => {
                 // Check for 4 entries
                 let [llx, lly, urx, ury] = &array[..] else {
-                    return Err(Error::InvalidPdfObject(
-                        "Page box should contain 4 array entries",
-                    ));
+                    return Err(Error::InvalidValue {
+                        expected: "Page box should contain 4 array entries",
+                        found: format!("{:?}", array),
+                    });
                 };
 
                 let values = [

@@ -127,11 +127,13 @@ impl DictKey for InlineImageWidth {
 impl TryFromObject<'_> for InlineImageWidth {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
         let val = obj.as_i64()?;
-        let width = u32::try_from(val).map_err(|_| {
-            Error::InvalidPdfObject("inline image width must be a positive integer")
+        let width = u32::try_from(val).map_err(|_| Error::InvalidValue {
+            expected: "inline image width must be a positive integer",
+            found: val.to_string(),
         })?;
-        let w = width.try_into().map_err(|_| {
-            Error::InvalidPdfObject("inline image width must be a positive integer > 0")
+        let w = width.try_into().map_err(|_| Error::InvalidValue {
+            expected: "inline image width must be a positive integer > 0",
+            found: width.to_string(),
         })?;
         Ok(Self(w))
     }
@@ -168,11 +170,13 @@ impl DictKey for InlineImageHeight {
 impl TryFromObject<'_> for InlineImageHeight {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
         let val = obj.as_i64()?;
-        let height = u32::try_from(val).map_err(|_| {
-            Error::InvalidPdfObject("inline image height must be a positive integer")
+        let height = u32::try_from(val).map_err(|_| Error::InvalidValue {
+            expected: "inline image height must be a positive integer",
+            found: val.to_string(),
         })?;
-        let h = height.try_into().map_err(|_| {
-            Error::InvalidPdfObject("inline image height must be a positive integer > 0")
+        let h = height.try_into().map_err(|_| Error::InvalidValue {
+            expected: "inline image height must be a positive integer > 0",
+            found: height.to_string(),
         })?;
         Ok(Self(h))
     }
@@ -238,10 +242,11 @@ impl InlineBitsPerComponent {
                 .as_i64()?;
             match value {
                 1 | 2 | 4 | 8 | 16 => value as u8,
-                _ => {
-                    return Err(Into::into(Error::InvalidPdfObject(
-                        "invalid bits per component",
-                    )));
+                val => {
+                    return Err(Into::into(Error::InvalidValue {
+                        expected: "invalid bits per component",
+                        found: val.to_string(),
+                    }));
                 }
             }
         };

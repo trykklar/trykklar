@@ -38,33 +38,26 @@ pub enum Error {
         /// Found object type.
         found: ObjectTypeKind,
     },
-    /// Value is not finite.
-    #[error("non finite value")]
-    NonFinite,
     /// PDF Page Error.
     #[error(transparent)]
     Page(#[from] PageError),
-    /// Page wide `/UserUnit` is not finite and not positive.
-    #[error("invalid user unit {value}, should be finite and positive")]
-    InvalidUserUnit {
-        /// Parsed user unit value.
-        value: f64,
-    },
     /// Limit hitted.
     #[error(transparent)]
     Limit(#[from] LimitError),
+    /// Value is of expected type, but out of spec.
+    #[error("invalid value: expected {expected}, found {found}")]
+    InvalidValue {
+        /// The expected value.
+        expected: &'static str,
+        /// The displayed object.
+        found: String,
+    },
     /// PDF object is invalid.
     #[error("invalid PDF object: {0}")]
     InvalidPdfObject(&'static str),
     /// Operation Error
     #[error(transparent)]
     Operation(#[from] OperationError),
-    /// Invalid text rendering mode.
-    #[error("invalid text rendering mode {value}")]
-    InvalidTextRenderingMode {
-        /// Parsed text rendering mode value.
-        value: i64,
-    },
     /// Colorspace Error.
     #[error(transparent)]
     ColorSpace(#[from] ColorSpaceErrorKind),
@@ -100,12 +93,6 @@ pub enum Error {
     /// Multiple transformations on same object
     #[error("multiple transformations on same object")]
     MultipleTransformationsOnObject(ObjectId),
-    /// Invalid GTS PDF/X Version
-    #[error("invalid gts pdf/x version")]
-    InvalidGtsPdfxVersion(String),
-    /// Invalid GTS PDF/X Conformance
-    #[error("invalid gts pdf/x conformance")]
-    InvalidGtsPdfxConformance(String),
 }
 
 /// Operation Error
@@ -208,6 +195,9 @@ pub enum ObjectTypeKind {
     /// Array
     #[error("Array")]
     Array,
+    /// Dictionary
+    #[error("Dictionary")]
+    Dictionary,
     /// Unknown
     #[error("unknown: {0:?}")]
     Unknown(&'static str),

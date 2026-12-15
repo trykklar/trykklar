@@ -212,7 +212,12 @@ impl TryFromObject<'_> for FontSubtype {
             b"TrueType" => Self::TrueType,
             b"Type3" => Self::Type3,
             b"Type0" => Self::Type0,
-            _ => return Err(Error::InvalidPdfObject("unknown font subtype")),
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "Font Subtype must be valid",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
+            }
         })
     }
 }
@@ -561,10 +566,12 @@ impl DictKey for DescendantFonts {
 
 impl<'a> TryFromObject<'a> for DescendantFonts {
     fn try_from_object(pdf: &'a Pdf, _id: Option<ObjectId>, obj: &'a Object) -> Result<Self> {
-        let [cid] = &obj.as_array()?[..] else {
-            return Err(Error::InvalidPdfObject(
-                "Type0 font must have exactly one descendant",
-            ));
+        let arr = obj.as_array()?;
+        let [cid] = &arr[..] else {
+            return Err(Error::InvalidValue {
+                expected: "Type0 font must have exactly one descendant",
+                found: format!("{:?}", arr),
+            });
         };
         let (cid_id, cid_obj) = pdf.doc().dereference(cid)?;
         Ok(Self(CidFont::try_from_object(pdf, cid_id, cid_obj)?))
@@ -694,7 +701,12 @@ impl TryFromObject<'_> for CidSubtype {
         Ok(match obj.as_name()? {
             b"CIDFontType0" => Self::Type0,
             b"CIDFontType2" => Self::Type2,
-            _ => return Err(Error::InvalidPdfObject("unknown CIDFont subtype")),
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "CIDFont must be one of Type0 or Type2",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
+            }
         })
     }
 }

@@ -44,7 +44,12 @@ impl TryFrom<&str> for GtsPdfxVersion {
             "PDF/X-5g" => Self::X5g,
             "PDF/X-5n" => Self::X5n,
             "PDF/X-5pg" => Self::X5pg,
-            v => return Err(Error::InvalidGtsPdfxVersion(v.to_string())),
+            v => {
+                return Err(Error::InvalidValue {
+                    expected: "GTS_PDFXVersion must be known",
+                    found: v.to_string(),
+                });
+            }
         };
         Ok(val)
     }
@@ -85,7 +90,12 @@ impl TryFrom<&str> for GtsPdfxConformance {
         let val = match value {
             "PDF/X-1:2001" => Self::X1_2001,
             "PDF/X-1a:2001" => Self::X1a_2001,
-            v => return Err(Error::InvalidGtsPdfxConformance(v.to_string())),
+            v => {
+                return Err(Error::InvalidValue {
+                    expected: "GTS_PDFXConformance must be PDF/X-1:2001 or PDF/X-1a:2001",
+                    found: v.to_string(),
+                });
+            }
         };
         Ok(val)
     }

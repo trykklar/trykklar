@@ -357,8 +357,11 @@ impl TryFromObject<'_> for GroupSubType {
     ) -> Result<Self> {
         let variant = match obj.as_name()? {
             b"Transparency" => Self::Transparency,
-            _ => {
-                return Err(Error::InvalidPdfObject("GroupSubType must be Transparency"));
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "GroupSubType must be Transparency",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
             }
         };
         Ok(variant)
@@ -875,10 +878,11 @@ impl BitsPerComponent {
                 .as_i64()?;
             match value {
                 1 | 2 | 4 | 8 | 16 => value as u8,
-                _ => {
-                    return Err(Into::into(Error::InvalidPdfObject(
-                        "invalid bits per component",
-                    )));
+                val => {
+                    return Err(Into::into(Error::InvalidValue {
+                        expected: "invalid bits per component",
+                        found: val.to_string(),
+                    }));
                 }
             }
         };
@@ -940,11 +944,14 @@ impl DictKey for ImageWidth {
 impl TryFromObject<'_> for ImageWidth {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
         let val = obj.as_i64()?;
-        let width = u32::try_from(val)
-            .map_err(|_| Error::InvalidPdfObject("image width must be a positive integer"))?;
-        let w = width
-            .try_into()
-            .map_err(|_| Error::InvalidPdfObject("image width must be a positive integer > 0"))?;
+        let width = u32::try_from(val).map_err(|_| Error::InvalidValue {
+            expected: "image width must be a positive integer",
+            found: val.to_string(),
+        })?;
+        let w = width.try_into().map_err(|_| Error::InvalidValue {
+            expected: "image width must be a positive integer > 0",
+            found: width.to_string(),
+        })?;
         Ok(Self(w))
     }
 }
@@ -971,11 +978,14 @@ impl DictKey for ImageHeight {
 impl TryFromObject<'_> for ImageHeight {
     fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
         let val = obj.as_i64()?;
-        let width = u32::try_from(val)
-            .map_err(|_| Error::InvalidPdfObject("image height must be a positive integer"))?;
-        let w = width
-            .try_into()
-            .map_err(|_| Error::InvalidPdfObject("image height must be a positive integer > 0"))?;
+        let width = u32::try_from(val).map_err(|_| Error::InvalidValue {
+            expected: "image height must be a positive integer",
+            found: val.to_string(),
+        })?;
+        let w = width.try_into().map_err(|_| Error::InvalidValue {
+            expected: "image height must be a positive integer > 0",
+            found: width.to_string(),
+        })?;
         Ok(Self(w))
     }
 }

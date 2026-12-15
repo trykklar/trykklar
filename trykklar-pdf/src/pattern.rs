@@ -262,7 +262,12 @@ impl<'a> TryFromObject<'a> for TilingPaintType {
         let paint_type = match obj.as_i64()? {
             1 => Self::Coloured,
             2 => Self::Uncoloured,
-            _ => return Err(Error::InvalidPdfObject("Tiling paint type must be 1 or 2")),
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "Tiling paint type must be 1 or 2",
+                    found: val.to_string(),
+                });
+            }
         };
         Ok(paint_type)
     }

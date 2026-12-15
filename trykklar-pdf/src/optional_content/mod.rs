@@ -272,10 +272,11 @@ impl Intent {
         match name {
             b"Design" => self.design = true,
             b"View" => self.view = true,
-            _ => {
-                return Err(Error::InvalidPdfObject(
-                    "intent name must be design or view",
-                ));
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "intent name must be design or view",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
             }
         };
         Ok(())
@@ -577,10 +578,11 @@ impl TryFromObject<'_> for OcmdPolicy {
             b"AnyOn" => Self::AnyOn,
             b"AnyOff" => Self::AnyOff,
             b"AllOff" => Self::AllOff,
-            _ => {
-                return Err(Error::InvalidPdfObject(
-                    "Ocmd Policy must be one of AllOn, AnyOn, AnyOff, AllOff",
-                ));
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "Ocmd Policy must be one of AllOn, AnyOn, AnyOff, AllOff",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
             }
         };
         Ok(policy)

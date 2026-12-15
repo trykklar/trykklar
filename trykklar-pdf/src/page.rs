@@ -267,7 +267,10 @@ impl TryFrom<f64> for UserUnit {
     type Error = Error;
     fn try_from(value: f64) -> Result<Self> {
         if !(value.is_finite() && value > 0.) {
-            return Err(Error::InvalidUserUnit { value });
+            return Err(Error::InvalidValue {
+                expected: "User Unit must be finite and positive > 0",
+                found: value.to_string(),
+            });
         }
         Ok(Self(value))
     }
@@ -312,19 +315,21 @@ impl TryFrom<f64> for PageRotate {
         let degrees = if value.fract() == 0.0 {
             value as i64
         } else {
-            return Err(Error::InvalidPdfObject(
-                "rotate must be an integer or a float without a fractional part",
-            ));
+            return Err(Error::InvalidValue {
+                expected: "rotate must be an integer or a float without a fractional part",
+                found: value.to_string(),
+            });
         };
         let value = match degrees.rem_euclid(360) {
             0 => Self::R0,
             90 => Self::R90,
             180 => Self::R180,
             270 => Self::R270,
-            _ => {
-                return Err(Error::InvalidPdfObject(
-                    "page rotate must be a multiple of 90",
-                ));
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "page rotate must be a multiple of 90",
+                    found: val.to_string(),
+                });
             }
         };
         Ok(value)
@@ -484,7 +489,7 @@ mod tests {
             .iter()
             .for_each(|&v| {
                 let user_unit = UserUnit::try_from(v);
-                assert!(matches!(user_unit, Err(Error::InvalidUserUnit { .. })));
+                assert!(matches!(user_unit, Err(Error::InvalidValue { .. })));
             });
     }
 

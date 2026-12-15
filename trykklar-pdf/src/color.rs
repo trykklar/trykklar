@@ -522,10 +522,11 @@ impl TryFrom<i64> for IccComponents {
             1 => Self::One,
             3 => Self::Three,
             4 => Self::Four,
-            _ => {
-                return Err(Error::InvalidPdfObject(
-                    "IccBased N must be one of 1, 3 or 4",
-                ));
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "IccBased N must be one of 1, 3 or 4",
+                    found: val.to_string(),
+                });
             }
         };
         Ok(comp)

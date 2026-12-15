@@ -59,7 +59,12 @@ impl TryFrom<i64> for TextRenderMode {
             5 => Self::StrokeClip,
             6 => Self::FillStrokeClip,
             7 => Self::Clip,
-            value => return Err(Error::InvalidTextRenderingMode { value }),
+            value => {
+                return Err(Error::InvalidValue {
+                    expected: "Text render mode must be between 0 and 7",
+                    found: value.to_string(),
+                });
+            }
         };
         Ok(mode)
     }

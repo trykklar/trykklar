@@ -70,7 +70,10 @@ impl<U> TryFrom<f64> for Length<U> {
     type Error = Error;
     fn try_from(value: f64) -> Result<Self> {
         if !value.is_finite() {
-            return Err(Error::NonFinite);
+            return Err(Error::InvalidValue {
+                expected: "Length must be finite",
+                found: value.to_string(),
+            });
         }
         Ok(Self {
             value,
@@ -181,9 +184,9 @@ mod tests {
             .iter()
             .for_each(|&value| {
                 let mm = Length::<Mm>::try_from(value);
-                assert!(matches!(mm, Err(Error::NonFinite)));
+                assert!(matches!(mm, Err(Error::InvalidValue { .. })));
                 let pt = Length::<Pt>::try_from(value);
-                assert!(matches!(pt, Err(Error::NonFinite)));
+                assert!(matches!(pt, Err(Error::InvalidValue { .. })));
             });
     }
 

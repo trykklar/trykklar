@@ -400,35 +400,50 @@ impl<'a> Operator<'a> {
             "Tc" => {
                 let tc = match &operands[..] {
                     [obj] => CharSpace::try_from_object(pdf, None, obj),
-                    _ => Err(Error::InvalidPdfObject("tc operator must have one operand")),
+                    _ => Err(Error::InvalidValue {
+                        expected: "Tc operator must have one operand",
+                        found: format!("{:?}", operands),
+                    }),
                 };
                 Self::SetCharSpace(tc)
             }
             "Tw" => {
                 let tw = match &operands[..] {
                     [obj] => WordSpace::try_from_object(pdf, None, obj),
-                    _ => Err(Error::InvalidPdfObject("tw operator must have one operand")),
+                    _ => Err(Error::InvalidValue {
+                        expected: "Tw operator must have one operand",
+                        found: format!("{:?}", operands),
+                    }),
                 };
                 Self::SetWordSpace(tw)
             }
             "Tz" => {
                 let tz = match &operands[..] {
                     [obj] => HorizontalScale::try_from_object(pdf, None, obj),
-                    _ => Err(Error::InvalidPdfObject("tz operator must have one operand")),
+                    _ => Err(Error::InvalidValue {
+                        expected: "Tz operator must have one operand",
+                        found: format!("{:?}", operands),
+                    }),
                 };
                 Self::SetHorizontalScale(tz)
             }
             "TL" => {
                 let tl = match &operands[..] {
                     [obj] => TextLeading::try_from_object(pdf, None, obj),
-                    _ => Err(Error::InvalidPdfObject("tl operator must have one operand")),
+                    _ => Err(Error::InvalidValue {
+                        expected: "TL operator must have one operand",
+                        found: format!("{:?}", operands),
+                    }),
                 };
                 Self::SetTextLeading(tl)
             }
             "Ts" => {
                 let ts = match &operands[..] {
                     [obj] => TextRise::try_from_object(pdf, None, obj),
-                    _ => Err(Error::InvalidPdfObject("ts operator must have one operand")),
+                    _ => Err(Error::InvalidValue {
+                        expected: "Ts operator must have one operand",
+                        found: format!("{:?}", operands),
+                    }),
                 };
                 Self::SetTextRise(ts)
             } // 9.4 Table 107 - Text object operators

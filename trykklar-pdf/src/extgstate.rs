@@ -283,7 +283,12 @@ impl TryFromObject<'_> for OverprintMode {
         let variant = match value {
             0 => Self::Standard,
             1 => Self::NonZero,
-            _ => return Err(Error::InvalidPdfObject("OPM must be 0 or 1")),
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "OPM must be 0 or 1",
+                    found: val.to_string(),
+                });
+            }
         };
         Ok(variant)
     }
@@ -561,7 +566,12 @@ impl TryFromObject<'_> for LineCapStyle {
             0 => Self::Butt,
             1 => Self::Round,
             2 => Self::ProjectingSquare,
-            _ => return Err(Error::InvalidPdfObject("Line cap style must be 0, 1 or 2")),
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "Line cap style must be 0, 1 or 2",
+                    found: val.to_string(),
+                });
+            }
         };
         Ok(style)
     }
@@ -615,7 +625,12 @@ impl TryFromObject<'_> for LineJoinStyle {
             0 => Self::Miter,
             1 => Self::Round,
             2 => Self::Bevel,
-            _ => return Err(Error::InvalidPdfObject("Line join style must be 0, 1 or 2")),
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "Line join style must be 0, 1 or 2",
+                    found: val.to_string(),
+                });
+            }
         };
         Ok(style)
     }
@@ -654,7 +669,10 @@ impl TryFromObject<'_> for MiterLimit {
     ) -> Result<Self> {
         let value = obj.as_float_f64()?;
         if value < 1. {
-            return Err(Error::InvalidPdfObject("miter limit must be >= 1"));
+            return Err(Error::InvalidValue {
+                expected: "miter limit must be >= 1",
+                found: value.to_string(),
+            });
         }
         Ok(Self(value))
     }
@@ -695,18 +713,20 @@ impl LineDashPattern {
             .map(|a| {
                 let val = a.as_float_f64()?;
                 if val < 0. {
-                    Err(Error::InvalidPdfObject(
-                        "line dash pattern arr element must be nonnegative",
-                    ))
+                    Err(Error::InvalidValue {
+                        expected: "line dash pattern arr element must be nonnegative",
+                        found: val.to_string(),
+                    })
                 } else {
                     Ok(Length::from_raw(val))
                 }
             })
             .collect::<Result<Vec<_>>>()?;
         if dash_array.iter().map(|v| v.get()).sum::<f64>() == 0. {
-            return Err(Error::InvalidPdfObject(
-                "in line dash pattern array at least one element must be non zero",
-            ));
+            return Err(Error::InvalidValue {
+                expected: "in line dash pattern array at least one element must be non zero",
+                found: format!("{:?}", dash_array),
+            });
         };
         let dash_phase = Length::from_raw(phase_object.as_float_f64()?);
         Ok(Self {
@@ -735,10 +755,12 @@ impl TryFromObject<'_> for LineDashPattern {
         _id: Option<lopdf::ObjectId>,
         obj: &'_ Object,
     ) -> Result<Self> {
-        let [ref arr, ref phase] = obj.as_array()?[..] else {
-            return Err(Error::InvalidPdfObject(
-                "line dash pattern must be of size 2",
-            ));
+        let arr = obj.as_array()?;
+        let [ref arr, ref phase] = arr[..] else {
+            return Err(Error::InvalidValue {
+                expected: "line dash pattern must be of size 2",
+                found: format!("{:?}", arr),
+            });
         };
         Self::try_new(arr, phase)
     }
@@ -792,7 +814,12 @@ impl TryFromObject<'_> for RenderingIntent {
             b"RelativeColorimetric" => Self::RelativeColorimetric,
             b"Saturation" => Self::Saturation,
             b"Perceptual" => Self::Perceptual,
-            _ => return Err(Error::InvalidPdfObject("rendering intent not correct")),
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "rendering intent not correct",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
+            }
         };
         Ok(value)
     }
@@ -837,9 +864,10 @@ impl TryFromObject<'_> for FlatnessTolerance {
         if value > 0. {
             Ok(Self(value))
         } else {
-            Err(Error::InvalidPdfObject(
-                "flatness tolerance must be a positive number",
-            ))
+            Err(Error::InvalidValue {
+                expected: "flatness tolerance must be a positive number",
+                found: value.to_string(),
+            })
         }
     }
 }
@@ -958,7 +986,12 @@ impl TryFrom<&[u8]> for BlendMode {
             b"Saturation" => Self::Saturation,
             b"Color" => Self::Color,
             b"Luminosity" => Self::Luminosity,
-            _ => return Err(Error::InvalidPdfObject("Blend mode name is invalid")),
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "Blend mode name should be valid",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
+            }
         };
         Ok(variant)
     }
@@ -1042,7 +1075,10 @@ impl<'a> TryFromObject<'a> for SoftMask<'a> {
         match obj {
             Object::Name(name) => match name.as_slice() {
                 b"None" => Ok(Self::None),
-                _ => Err(Error::InvalidPdfObject("Softmask name should be None")),
+                val => Err(Error::InvalidValue {
+                    expected: "Softmask name should be None",
+                    found: String::from_utf8_lossy(val).to_string(),
+                }),
             },
             Object::Dictionary(_) => {
                 let mask = Mask::try_from_object(pdf, id, obj);
@@ -1119,10 +1155,11 @@ impl TryFromObject<'_> for MaskSubType {
         let variant = match obj.as_name()? {
             b"Alpha" => Self::Alpha,
             b"Luminosity" => Self::Luminosity,
-            _ => {
-                return Err(Error::InvalidPdfObject(
-                    "MaskSubType must be one of Alpha or Luminosity",
-                ));
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "MaskSubType must be one of Alpha or Luminosity",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
             }
         };
         Ok(variant)
@@ -1289,10 +1326,12 @@ impl DictKey for ExtGStateFont {
 impl TryFromObject<'_> for ExtGStateFont {
     fn try_from_object(pdf: &'_ Pdf, id: Option<lopdf::ObjectId>, obj: &'_ Object) -> Result<Self> {
         let obj = pdf.doc().dereference(obj)?.1;
-        let [font_ref, size_obj] = &obj.as_array()?[..] else {
-            return Err(Error::InvalidPdfObject(
-                "Ext G State Font must be an array [font_ref, font_size]",
-            ));
+        let arr = obj.as_array()?;
+        let [font_ref, size_obj] = &arr[..] else {
+            return Err(Error::InvalidValue {
+                expected: "Ext G State Font must be an array [font_ref, font_size]",
+                found: format!("{:?}", arr),
+            });
         };
         let font = Font::try_from_object(pdf, id, font_ref);
         let size = TextFontSize::try_from_object(pdf, id, size_obj);

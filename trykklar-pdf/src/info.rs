@@ -471,10 +471,11 @@ impl TryFromObject<'_> for Trapped {
             b"True" => Self::True,
             b"False" => Self::False,
             b"Unknown" => Self::Unknown,
-            _ => {
-                return Err(Error::InvalidPdfObject(
-                    "trapped value must be one of True, False or Unknown.",
-                ));
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "trapped value must be one of True, False or Unknown.",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
             }
         };
         Ok(val)

@@ -43,7 +43,10 @@ impl TryFrom<&[Object]> for Matrix {
     type Error = Error;
     fn try_from(value: &[Object]) -> Result<Matrix> {
         let [a, b, c, d, e, f] = value else {
-            return Err(Error::InvalidPdfObject("matrix array should have 6 values"));
+            return Err(Error::InvalidValue {
+                expected: "matrix array should have 6 values",
+                found: format!("{:?}", value),
+            });
         };
         Ok(Self {
             a: a.as_float_f64()?,

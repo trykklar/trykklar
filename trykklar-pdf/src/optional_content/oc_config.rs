@@ -878,10 +878,11 @@ impl<'a> TryFromObject<'a> for BaseState {
             b"ON" => Self::On,
             b"OFF" => Self::Off,
             b"Unchanged" => Self::Unchanged,
-            _ => {
-                return Err(Error::InvalidPdfObject(
-                    "BaseState must be one of ON, OFF and Unchanged",
-                ));
+            val => {
+                return Err(Error::InvalidValue {
+                    expected: "BaseState must be one of ON, OFF and Unchanged",
+                    found: String::from_utf8_lossy(val).to_string(),
+                });
             }
         };
         Ok(base_state)
