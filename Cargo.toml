@@ -8,6 +8,7 @@ version = "0.3.0"
 authors = ["Markus Unkel <markus@markusunkel.com>"]
 categories = ["graphics"]
 edition = "2024"
+homepage = "https://trykklar.org"
 keywords = ["pdf", "preflight", "prepress", "print", "color"]
 license = "MIT OR Apache-2.0"
 repository = "https://git.sr.ht/~maunke/trykklar"
