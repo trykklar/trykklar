@@ -1,5 +1,10 @@
 # ![trykklar](https://trykklar.org/media/logo.svg)
 
+[![Crates.io](https://img.shields.io/crates/v/trykklar.svg)](https://crates.io/crates/trykklar)
+[![builds.sr.ht status](https://builds.sr.ht/~maunke/trykklar.svg)](https://builds.sr.ht/~maunke/trykklar?)
+[![docs](https://docs.rs/trykklar/badge.svg)](https://docs.rs/trykklar)
+[![License](https://img.shields.io/crates/l/trykklar)](#license)
+
 `trykklar` (Danish for 'ready-to-print') is a free and open source PDF preflight engine for
 packaging artwork.
 
