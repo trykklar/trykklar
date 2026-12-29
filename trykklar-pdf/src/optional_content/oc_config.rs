@@ -5,7 +5,7 @@
 use crate::codec::{TryFromObject, TryIntoObject, deref_name};
 use crate::dict::{self, DictKey, read_optional_field};
 use crate::error::{LimitError, OptionalField, OptionalFieldExt, ResultExt};
-use crate::optional_content::{Oc, Ocg, Ocgs, OcmdPolicy};
+use crate::optional_content::{Oc, Ocg, OcmdPolicy};
 use crate::{Error, Intent, Pdf, Result};
 use lopdf::{Dictionary, Object, ObjectId, decode_text_string, text_string};
 
@@ -157,8 +157,8 @@ impl OcConfig {
         self.order.ok_ref()
     }
 
-    fn all_visible(&self, ocgs: &Ocgs) -> Result<bool> {
-        for ocg in ocgs.get() {
+    fn all_visible(&self, ocgs: &[Ocg]) -> Result<bool> {
+        for ocg in ocgs {
             if !self.ocg_visible(ocg)? {
                 return Ok(false);
             }
@@ -166,8 +166,8 @@ impl OcConfig {
         Ok(true)
     }
 
-    fn any_visible(&self, ocgs: &Ocgs) -> Result<bool> {
-        for ocg in ocgs.get() {
+    fn any_visible(&self, ocgs: &[Ocg]) -> Result<bool> {
+        for ocg in ocgs {
             if self.ocg_visible(ocg)? {
                 return Ok(true);
             }
@@ -202,10 +202,15 @@ impl OcConfig {
                     return Ok(true);
                 };
 
-                let ocgs = ocmd_ocgs.ok_ref()?;
+                let ocgs = ocmd_ocgs.ok_ref()?.get();
+
+                if ocgs.is_empty() {
+                    return Ok(true);
+                }
+
                 let mut any_intent_intersects = false;
                 let config_intent = self.intent.ok_ref()?;
-                for ocg in ocgs.get() {
+                for ocg in ocgs {
                     if config_intent.intersects_ocg(ocg.intent.ok_ref()?) {
                         any_intent_intersects = true;
                         break;

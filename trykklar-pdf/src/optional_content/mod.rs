@@ -532,19 +532,69 @@ impl Oc {
 /// > states of optional content groups.
 #[derive(Debug, Clone)]
 pub struct Ocmd {
-    ocgs: OptionalField<Ocgs>,
+    ocgs: OptionalField<OcmdOcgs>,
     policy: Result<OcmdPolicy>,
 }
 
 impl Ocmd {
     /// Returns the optional array of Ocg.
-    pub fn ocgs(&self) -> OptionalField<&Ocgs> {
+    pub fn ocgs(&self) -> OptionalField<&OcmdOcgs> {
         self.ocgs.as_field_ref()
     }
 
     /// Returns the visibility policy.
     pub fn policy(&self) -> Result<OcmdPolicy> {
         self.policy.ok_ref().copied()
+    }
+}
+
+/// `OCGs` Optional Content Groups
+///
+/// ISO 32000-1:2008 8.11.2.2 Optional Content Membership Dictionaries
+///
+/// > (Optional) A dictionary or array of dictionaries specifying the optional content groups whose
+/// > states shall determine the visibility of content controlled by this membership dictionary.
+/// >
+/// > Null values or references to deleted objects shall be ignored. If this entry is not present,
+/// > is an empty array, or contains references only to null or deleted objects, the membership
+/// > dictionary shall have no effect on the visibility of any content.
+///
+/// The [`Ocgs`] is not used since the null value and deleted object behaviour is different in
+/// [`Ocmd`] as in [`OCProperties`] context.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct OcmdOcgs(Vec<Ocg>);
+
+impl OcmdOcgs {
+    /// Returns the slice of containing OCGs.
+    pub fn get(&self) -> &[Ocg] {
+        &self.0
+    }
+}
+
+impl DictKey for OcmdOcgs {
+    const KEY: &'static [u8] = b"OCGs";
+}
+
+impl<'a> TryFromObject<'a> for OcmdOcgs {
+    fn try_from_object(pdf: &'a Pdf, id: Option<ObjectId>, obj: &'a Object) -> Result<Self> {
+        match obj {
+            Object::Array(arr) => {
+                let mut ocgs = vec![];
+                for v in arr {
+                    match pdf.doc().dereference(v) {
+                        Ok((_, v_obj)) if v_obj.is_null() => (),
+                        Ok((v_id, v_obj)) => ocgs.push(Ocg::try_from_object(pdf, v_id, v_obj)?),
+                        Err(lopdf::Error::ObjectNotFound(_)) => (),
+                        Err(e) => return Err(e.into()),
+                    }
+                }
+                Ok(Self(ocgs))
+            }
+            Object::Dictionary(_) => Ok(Self(vec![Ocg::try_from_object(pdf, id, obj)?])),
+            _ => Err(Error::InvalidPdfObject(
+                "OCGs must be a dictionary or an array",
+            )),
+        }
     }
 }
 
