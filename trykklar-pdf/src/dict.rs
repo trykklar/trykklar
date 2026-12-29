@@ -167,15 +167,6 @@ pub(crate) fn read_field_with_fn<'a, T: DictKey>(
     read(pdf, dict, |_, o| resolve(o))
 }
 
-/// Reads the optional field in a dictionary with a custom resolver.
-pub(crate) fn read_optional_field_with_fn<'a, T: DictKey>(
-    pdf: &'a Pdf,
-    dict: &'a Dictionary,
-    resolve: impl FnOnce(&'a Object) -> Result<T>,
-) -> OptionalField<T> {
-    into_optional(read_field_with_fn(pdf, dict, resolve))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,6 +1,6 @@
 //! Graphics State Parameter Dictionaries
 use crate::codec::{TryFromObject, TryIntoObject};
-use crate::dict::{self, DictKey, read_field, read_optional_field, read_optional_field_with_fn};
+use crate::dict::{self, DictKey, read_field, read_optional_field};
 use crate::error::{
     Field, FieldError, FieldExt, OptionalField, OptionalFieldExt, ResultExt, ResultExtDeref,
 };
@@ -1268,9 +1268,7 @@ impl<'a> TryFromObject<'a> for SoftMaskGroupXObject<'a> {
         };
         let dict = &stream.dict;
         let id = SoftMaskGroupXObjectId(id);
-        let oc = read_optional_field_with_fn(pdf, dict, |obj| {
-            Oc::resolve(obj, &ContentResources::Empty, pdf)
-        });
+        let oc = read_optional_field(pdf, dict);
         let bbox = read_field(pdf, dict);
         let matrix = match read_optional_field(pdf, dict) {
             Some(Ok(m)) => Ok(m),

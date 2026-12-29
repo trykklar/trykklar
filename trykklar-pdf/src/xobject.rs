@@ -2,7 +2,7 @@
 use crate::codec::TryFromObject;
 use crate::color::{ColorSpace, IccBased, IccProfileColorSpace};
 use crate::content::write_operator::WriteOperations;
-use crate::dict::{self, DictKey, read_field, read_optional_field, read_optional_field_with_fn};
+use crate::dict::{self, DictKey, read_field, read_optional_field};
 use crate::error::{
     ColorSpaceErrorKind, Field, FieldError, FieldExt, OptionalField, OptionalFieldExt,
     ResourceKind, ResultExt, ResultExtDeref,
@@ -189,9 +189,7 @@ impl<'a> FormXObject<'a> {
     pub(crate) fn resolve(id: ObjectId, stream: &'a Stream, pdf: &'a Pdf) -> Result<Self> {
         let id = FormXObjectId(id);
         let dict = &stream.dict;
-        let oc = read_optional_field_with_fn(pdf, dict, |obj| {
-            Oc::resolve(obj, &ContentResources::Empty, pdf)
-        });
+        let oc = read_optional_field(pdf, dict);
         let bbox = read_field(pdf, dict);
         let matrix = match read_optional_field(pdf, dict) {
             Some(Ok(m)) => Ok(m),
@@ -712,9 +710,7 @@ impl ImageXObject {
     ) -> Result<Self> {
         let id = ImageId(id);
         let dict = &stream.dict;
-        let oc = read_optional_field_with_fn(pdf, dict, |obj| {
-            Oc::resolve(obj, &ContentResources::Empty, pdf)
-        });
+        let oc = read_optional_field(pdf, dict);
         let width = read_field(pdf, dict);
         let height = read_field(pdf, dict);
 

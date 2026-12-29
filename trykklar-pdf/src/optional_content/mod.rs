@@ -472,14 +472,14 @@ impl Oc {
         content_resources: &ContentResources,
         pdf: &Pdf,
     ) -> Result<Self> {
-        let (id, dict) = match properties {
+        let (id, obj) = match properties {
             Object::Name(name) => {
                 for rd in content_resources.resource_dictionaries() {
                     if let Ok(Object::Dictionary(props)) = rd.get_deref(b"Properties", pdf.doc())
                         && let Ok(entry) = props.get(name)
                     {
                         let (id, obj) = pdf.doc().dereference(entry)?;
-                        return Self::from_dict(id, obj.as_dict()?, pdf);
+                        return Self::try_from_object(pdf, id, obj);
                     }
                 }
                 return Err(Error::ResourceNotFound {
@@ -489,14 +489,17 @@ impl Oc {
             }
             other => {
                 let (id, obj) = pdf.doc().dereference(other)?;
-                (id, obj.as_dict()?)
+                (id, obj)
             }
         };
 
-        Self::from_dict(id, dict, pdf)
+        Self::try_from_object(pdf, id, obj)
     }
+}
 
-    fn from_dict(id: Option<ObjectId>, dict: &Dictionary, pdf: &Pdf) -> Result<Self> {
+impl TryFromObject<'_> for Oc {
+    fn try_from_object(pdf: &'_ Pdf, id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
+        let dict = obj.as_dict()?;
         let is_ocmd = matches!(
             dict.get(b"Type").and_then(Object::as_name).ok(),
             Some(b"OCMD")
@@ -521,6 +524,7 @@ impl Oc {
         Ok(Oc::Ocmd(Ocmd { ocgs, policy }))
     }
 }
+
 /// ISO 32000-1:2008 8.11.2.2 Table 99 – Entries in an Optional Content Membership Dictionary
 ///
 /// > An optional content membership dictionary may express its visibility policy in two ways:
