@@ -88,23 +88,27 @@ pub(crate) fn get_mut_by_parent_id_or_key<'a>(
             .as_dict_mut()?)
     }
 }
+
 fn read<'a, T: DictKey>(
     pdf: &'a Pdf,
     dict: &'a Dictionary,
     resolve: impl FnOnce(Option<ObjectId>, &'a Object) -> Result<T>,
 ) -> Field<T> {
     let obj = match dict.get(T::KEY) {
-        Err(_) => {
+        // Null Object Handling: in ISO 32000-1:2008 7.3.7 Dictionary Objects it stands
+        //
+        // > A dictionary entry whose value is null shall be treated the same as if the entry does not exist.
+        Ok(entry) if !entry.is_null() => entry,
+        _ => {
             if let Some(abbr_key) = T::ABBREVIATION_KEY {
                 match dict.get(abbr_key) {
-                    Ok(entry) => entry,
-                    Err(_) => return Err(FieldError::Missing(abbr_key)),
+                    Ok(entry) if !entry.is_null() => entry,
+                    _ => return Err(FieldError::Missing(abbr_key)),
                 }
             } else {
                 return Err(FieldError::Missing(T::KEY));
             }
         }
-        Ok(entry) => entry,
     };
     pdf.doc()
         .dereference(obj)
@@ -170,4 +174,71 @@ pub(crate) fn read_optional_field_with_fn<'a, T: DictKey>(
     resolve: impl FnOnce(&'a Object) -> Result<T>,
 ) -> OptionalField<T> {
     into_optional(read_field_with_fn(pdf, dict, resolve))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lopdf::{Document, dictionary};
+
+    struct Existent;
+
+    impl DictKey for Existent {
+        const KEY: &'static [u8] = b"Existent";
+    }
+
+    impl TryFromObject<'_> for Existent {
+        fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, _obj: &'_ Object) -> Result<Self> {
+            Ok(Self)
+        }
+    }
+
+    struct NonExistent;
+
+    impl DictKey for NonExistent {
+        const KEY: &'static [u8] = b"NonExistent";
+    }
+
+    impl TryFromObject<'_> for NonExistent {
+        fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, _obj: &'_ Object) -> Result<Self> {
+            Ok(Self)
+        }
+    }
+
+    struct Abbr;
+
+    impl DictKey for Abbr {
+        const KEY: &'static [u8] = NonExistent::KEY;
+        const ABBREVIATION_KEY: Option<&'static [u8]> = Some(Existent::KEY);
+    }
+
+    impl TryFromObject<'_> for Abbr {
+        fn try_from_object(_pdf: &'_ Pdf, _id: Option<ObjectId>, _obj: &'_ Object) -> Result<Self> {
+            Ok(Self)
+        }
+    }
+
+    #[test]
+    fn dict_entry_null_object() -> Result<()> {
+        let mut doc = Document::new();
+        doc.add_object(
+            dictionary! {NonExistent::KEY => Object::Null, Existent::KEY => Object::Boolean(true)},
+        );
+        let pdf = Pdf::from_doc(doc);
+        let dict = pdf.doc().get_dictionary((1, 0))?;
+
+        let existent_value = read_field::<Existent>(&pdf, dict);
+        assert!(existent_value.is_ok());
+
+        let non_existent_value = read_field::<NonExistent>(&pdf, dict);
+        assert!(matches!(
+            non_existent_value,
+            Err(FieldError::Missing(NonExistent::KEY))
+        ));
+
+        let abbr_value = read_field::<Abbr>(&pdf, dict);
+        assert!(abbr_value.is_ok());
+
+        Ok(())
+    }
 }
