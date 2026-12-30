@@ -227,7 +227,7 @@ impl TryFromObject<'_> for FontSubtype {
 /// ISO 32000-1:2008 Table 111 – Entries in a Type 1 font dictionary
 #[derive(Debug, Clone)]
 pub struct SimpleFont {
-    pub(crate) id: FontId,
+    pub(crate) id: Option<FontId>,
     pub(crate) base_font: Field<BaseFont>,
     pub(crate) standard: Option<StandardFont>,
     pub(crate) first_char: Field<FirstChar>,
@@ -237,7 +237,7 @@ pub struct SimpleFont {
 
 impl SimpleFont {
     /// Returns the font object id.
-    pub fn id(&self) -> FontId {
+    pub fn id(&self) -> Option<FontId> {
         self.id
     }
 
@@ -301,10 +301,7 @@ impl SimpleFont {
 
 impl TryFromObject<'_> for SimpleFont {
     fn try_from_object(pdf: &'_ Pdf, id: Option<ObjectId>, obj: &'_ Object) -> Result<Self> {
-        let Some(id) = id else {
-            return Err(Error::InvalidPdfObject("Font dict must have an object id"));
-        };
-        let id = FontId(id);
+        let id = id.map(FontId);
         let dict = obj.as_dict()?;
         let base_font = read_field::<BaseFont>(pdf, dict);
         let standard = base_font
@@ -425,7 +422,7 @@ impl StandardFont {
 /// ISO 32000-1:2008 Table 112 – Entries in a Type 3 font dictionary
 #[derive(Debug, Clone)]
 pub struct Type3Font {
-    pub(crate) id: FontId,
+    pub(crate) id: Option<FontId>,
     pub(crate) font_matrix: Field<FontMatrix>,
     pub(crate) first_char: Field<FirstChar>,
     pub(crate) widths: Field<Widths>,
@@ -434,7 +431,7 @@ pub struct Type3Font {
 
 impl Type3Font {
     /// Returns the font object id.
-    pub fn id(&self) -> FontId {
+    pub fn id(&self) -> Option<FontId> {
         self.id
     }
 
@@ -461,10 +458,7 @@ impl Type3Font {
 
 impl<'a> TryFromObject<'a> for Type3Font {
     fn try_from_object(pdf: &'a Pdf, id: Option<ObjectId>, obj: &'a Object) -> Result<Self> {
-        let Some(id) = id else {
-            return Err(Error::InvalidPdfObject("Font dict must have an object id"));
-        };
-        let id = FontId(id);
+        let id = id.map(FontId);
         let dict = obj.as_dict()?;
         let font_matrix = read_field::<FontMatrix>(pdf, dict);
         let first_char = read_field::<FirstChar>(pdf, dict);
@@ -485,7 +479,7 @@ impl<'a> TryFromObject<'a> for Type3Font {
 /// ISO 32000-1:2008 Table 121 – Entries in a Type 0 font dictionary
 #[derive(Debug, Clone)]
 pub struct Type0Font {
-    pub(crate) id: FontId,
+    pub(crate) id: Option<FontId>,
     pub(crate) base_font: Field<BaseFont>,
     pub(crate) encoding: Field<CMapEncoding>,
     pub(crate) descendant: Field<DescendantFonts>,
@@ -493,7 +487,7 @@ pub struct Type0Font {
 
 impl Type0Font {
     /// Returns the font object id.
-    pub fn id(&self) -> FontId {
+    pub fn id(&self) -> Option<FontId> {
         self.id
     }
 
@@ -520,10 +514,7 @@ impl Type0Font {
 
 impl<'a> TryFromObject<'a> for Type0Font {
     fn try_from_object(pdf: &'a Pdf, id: Option<ObjectId>, obj: &'a Object) -> Result<Self> {
-        let Some(id) = id else {
-            return Err(Error::InvalidPdfObject("Font dict must have an object id"));
-        };
-        let id = FontId(id);
+        let id = id.map(FontId);
         let dict = obj.as_dict()?;
         let base_font = read_field(pdf, dict);
         let encoding = read_field(pdf, dict);
@@ -583,7 +574,7 @@ impl<'a> TryFromObject<'a> for DescendantFonts {
 /// ISO 32000-1:2008 Table 117 – Entries in a CIDFont dictionary
 #[derive(Debug, Clone)]
 pub struct CidFont {
-    pub(crate) id: FontId,
+    pub(crate) id: Option<FontId>,
     pub(crate) subtype: Field<CidSubtype>,
     pub(crate) descriptor: Field<FontDescriptor>,
     pub(crate) default_width: Result<CidDefaultWidth>,
@@ -592,7 +583,7 @@ pub struct CidFont {
 
 impl CidFont {
     /// Returns the id of the font object.
-    pub fn id(&self) -> FontId {
+    pub fn id(&self) -> Option<FontId> {
         self.id
     }
 
@@ -657,10 +648,7 @@ impl CidFont {
 
 impl<'a> TryFromObject<'a> for CidFont {
     fn try_from_object(pdf: &'a Pdf, id: Option<ObjectId>, obj: &'a Object) -> Result<Self> {
-        let Some(id) = id else {
-            return Err(Error::InvalidPdfObject("cid font must have an object id"));
-        };
-        let id = FontId(id);
+        let id = id.map(FontId);
         let dict = obj.as_dict()?;
         let subtype = read_field(pdf, dict);
         let default_width = match read_optional_field(pdf, dict) {
@@ -1137,5 +1125,75 @@ impl TryFromObject<'_> for CidWidthMap {
             }
         }
         Ok(Self(entries))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::resources::PageResources;
+    use lopdf::content::Content;
+    use lopdf::{Document, Stream, dictionary};
+
+    fn pdf_with_font() -> Pdf {
+        let mut doc = Document::with_version("1.7");
+        let pages_id = doc.new_object_id();
+        let content = Content { operations: vec![] };
+        let content_id = doc.add_object(Stream::new(dictionary! {}, content.encode().unwrap()));
+
+        let font_id = doc.add_object(dictionary! {
+            "Type" => "Font",
+            "Subtype" => "Type1",
+            "BaseFont" => "Times-Bold",
+            "Encoding" => "WinAnsiEncoding",
+        });
+
+        // Direct and indirect font dict value in font resource dict
+        let resources_id = doc.add_object(dictionary! {
+            "Font" => dictionary! {
+                "F1" => font_id,
+                "F2" => dictionary! {
+                    "Type" => "Font",
+                    "Subtype" => "Type1",
+                    "BaseFont" => "Times-Bold",
+                    "Encoding" => "WinAnsiEncoding",
+                }
+            }
+        });
+
+        let page = dictionary! {
+            "Type" => "Page",
+            "Parent" => pages_id,
+            "Contents" => content_id,
+            "Resources" => resources_id
+        };
+        let page_id = doc.add_object(page);
+        let pages = dictionary! {
+            "Type" => "Pages",
+            "Kids" => vec![page_id.into()],
+            "Count" => 1,
+            "MediaBox" => vec![0.into(), 0.into(), 42.into(), 42.into()],
+        };
+
+        doc.objects.insert(pages_id, Object::Dictionary(pages));
+        let catalog_id = doc.add_object(dictionary! {
+            "Type" => "Catalog",
+            "Pages" => pages_id,
+        });
+
+        doc.trailer.set("Root", catalog_id);
+        Pdf::from_doc(doc)
+    }
+
+    #[test]
+    fn resolve_font_dict() -> Result<()> {
+        let pdf = pdf_with_font();
+        let page = pdf.page(0)?;
+        let content_resources = ContentResources::Page(PageResources::try_from(&page)?);
+
+        for font_key in [b"F1", b"F2"] {
+            assert!(Font::resolve(font_key, &content_resources, &pdf).is_ok());
+        }
+        Ok(())
     }
 }
