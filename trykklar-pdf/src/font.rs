@@ -724,6 +724,7 @@ impl TryFromObject<'_> for CidSubtype {
 pub struct FontDescriptor {
     pub(crate) font_bbox: Field<FontBBox>,
     pub(crate) font_file_kind: Option<FontFileKind>,
+    pub(crate) missing_width: Result<MissingWidth>,
 }
 
 impl FontDescriptor {
@@ -735,6 +736,11 @@ impl FontDescriptor {
     /// Returns the font file kind.
     pub fn font_file_kind(&self) -> Option<FontFileKind> {
         self.font_file_kind
+    }
+
+    /// Returns the missing width.
+    pub fn missing_width(&self) -> Result<MissingWidth> {
+        self.missing_width.ok_ref().copied()
     }
 }
 
@@ -755,9 +761,14 @@ impl<'a> TryFromObject<'a> for FontDescriptor {
             None
         };
         let font_bbox = read_field(pdf, dict);
+        let missing_width = match read_optional_field(pdf, dict) {
+            Some(value) => value,
+            None => Ok(Default::default()),
+        };
         Ok(Self {
             font_bbox,
             font_file_kind,
+            missing_width,
         })
     }
 }
@@ -814,6 +825,43 @@ impl<'a> TryFromObject<'a> for FontBBox {
             ));
         }
         Ok(Self(rect))
+    }
+}
+
+/// Missing Width
+///
+/// `/MissingWidth`
+///
+/// ISO 32000-1:2008 Table 122 – Entries common to all font descriptors
+///
+/// > (Optional) The width to use for character codes whose widths are not specified in a font
+/// > dictionary’s Widths array. This shal have a predictable effect only if all such codes map to
+/// > glyphs whose actual widths are the same as the value of the MissingWidth entry.
+/// >
+/// > Default value: 0.
+#[derive(Debug, Clone, Copy)]
+pub struct MissingWidth(f64);
+
+impl Default for MissingWidth {
+    fn default() -> Self {
+        Self(0.)
+    }
+}
+
+impl MissingWidth {
+    /// Returns the raw missing width value.
+    pub fn get(&self) -> f64 {
+        self.0
+    }
+}
+
+impl DictKey for MissingWidth {
+    const KEY: &'static [u8] = b"MissingWidth";
+}
+
+impl TryFromObject<'_> for MissingWidth {
+    fn try_from_object(_pdf: &Pdf, _id: Option<ObjectId>, obj: &Object) -> Result<Self> {
+        Ok(Self(obj.as_float_f64()?))
     }
 }
 
