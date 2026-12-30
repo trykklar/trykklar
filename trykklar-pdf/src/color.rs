@@ -364,7 +364,7 @@ impl IccProfileColorSpace {
                 b"XYZ" => Self::Xyz,
                 b"Lab" => Self::Lab,
                 b"Luv" => Self::CieLuv,
-                b"YCpr" => Self::YCbCr,
+                b"YCbr" => Self::YCbCr,
                 b"Yxy" => Self::CieYxy,
                 b"RGB" => Self::Rgb,
                 b"GRAY" => Self::Gray,
