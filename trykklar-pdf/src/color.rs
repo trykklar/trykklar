@@ -745,6 +745,9 @@ impl ColorSpace {
                     return Err(Error::ColorSpace(ColorSpaceErrorKind::Invalid));
                 };
                 let cs = match cs_name.as_slice() {
+                    b"DeviceGray" => Self::DeviceGray,
+                    b"DeviceRGB" => Self::DeviceRgb,
+                    b"DeviceCMYK" => Self::DeviceCmyk,
                     b"CalGray" => Self::CalGray,
                     b"CalRGB" => Self::CalRgb,
                     b"Lab" => Self::Lab,
