@@ -1331,6 +1331,12 @@ impl TryFromObject<'_> for ExtGStateFont {
                 found: format!("{:?}", arr),
             });
         };
+        if !matches!(font_ref, Object::Reference(_)) {
+            return Err(Error::InvalidValue {
+                expected: "Ext G State Font's array first entry must be an indirect reference",
+                found: format!("{:?}", arr),
+            });
+        }
         let font = Font::try_from_object(pdf, id, font_ref);
         let size = TextFontSize::try_from_object(pdf, id, size_obj);
         Ok(Self { font, size })
