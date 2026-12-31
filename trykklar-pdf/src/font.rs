@@ -124,13 +124,11 @@ impl FontKind {
     }
 
     /// Returns the glyph width for a given code.
-    pub fn glyph_width(&self, code: u32) -> Option<f64> {
+    pub fn glyph_width(&self, code: u32) -> Result<f64> {
         match self {
             FontKind::Type1(f) | FontKind::TrueType(f) => f.glyph_width(code),
-            FontKind::Type3(f) => {
-                resolve_glyph_width(f.first_char.as_ref().ok()?.0, f.widths.as_ref().ok()?, code)
-            }
-            FontKind::Type0(f) => f.descendant.as_ref().ok()?.width_for_cid(code),
+            FontKind::Type3(f) => f.glyph_width(code),
+            FontKind::Type0(f) => f.glyph_width(code),
         }
     }
 
@@ -290,12 +288,15 @@ impl SimpleFont {
     }
 
     /// Returns the glyph width.
-    pub fn glyph_width(&self, code: u32) -> Option<f64> {
-        resolve_glyph_width(
-            self.first_char.as_ref().ok()?.0,
-            self.widths.as_ref().ok()?,
-            code,
-        )
+    pub fn glyph_width(&self, code: u32) -> Result<f64> {
+        let width = match self.widths.ok_ref()?.get().get(
+            code.checked_sub(self.first_char.ok_ref()?.get())
+                .ok_or(Error::Overflow("code minus first char"))? as usize,
+        ) {
+            Some(w) => *w,
+            None => self.descriptor.ok_ref()?.missing_width.ok_ref()?.get(),
+        };
+        Ok(width)
     }
 }
 
@@ -320,13 +321,6 @@ impl TryFromObject<'_> for SimpleFont {
             descriptor,
         })
     }
-}
-
-fn resolve_glyph_width(first_char: u32, widths: &Widths, code: u32) -> Option<f64> {
-    widths
-        .get()
-        .get(code.checked_sub(first_char)? as usize)
-        .copied()
 }
 
 /// Standard Type 1 Fonts
@@ -454,6 +448,20 @@ impl Type3Font {
     pub fn font_bbox(&self) -> Field<&FontBBox> {
         self.font_bbox.as_field_ref()
     }
+
+    /// Returns the glyph width.
+    ///
+    /// > For character code outside the range FirstChar to LastChar, the width shall be 0.
+    pub fn glyph_width(&self, code: u32) -> Result<f64> {
+        let width = match self.widths.ok_ref()?.get().get(
+            code.checked_sub(self.first_char.ok_ref()?.get())
+                .ok_or(Error::Overflow("code minus first char"))? as usize,
+        ) {
+            Some(w) => *w,
+            None => 0.0,
+        };
+        Ok(width)
+    }
 }
 
 impl<'a> TryFromObject<'a> for Type3Font {
@@ -510,6 +518,11 @@ impl Type0Font {
     pub fn descendant(&self) -> Field<&DescendantFonts> {
         self.descendant.as_field_ref()
     }
+
+    /// Returns the glyph width.
+    pub fn glyph_width(&self, code: u32) -> Result<f64> {
+        self.descendant.ok_ref()?.width_for_cid(code)
+    }
 }
 
 impl<'a> TryFromObject<'a> for Type0Font {
@@ -546,7 +559,7 @@ impl DescendantFonts {
         self.0.font_bbox()
     }
 
-    fn width_for_cid(&self, cid: u32) -> Option<f64> {
+    fn width_for_cid(&self, cid: u32) -> Result<f64> {
         self.0.width_for_cid(cid)
     }
 }
@@ -623,26 +636,26 @@ impl CidFont {
         }
     }
 
-    fn width_for_cid(&self, cid: u32) -> Option<f64> {
+    fn width_for_cid(&self, cid: u32) -> Result<f64> {
         if let Some(widths) = self.widths() {
-            for w in widths.ok()?.get() {
+            for w in widths?.get() {
                 match w {
                     CidWidths::List { start, widths } => {
                         if let Some(i) = cid.checked_sub(*start)
                             && let Some(width) = widths.get(i as usize)
                         {
-                            return Some(*width);
+                            return Ok(*width);
                         }
                     }
                     CidWidths::Range { start, end, width } => {
                         if cid >= *start && cid <= *end {
-                            return Some(*width);
+                            return Ok(*width);
                         }
                     }
                 }
             }
         }
-        self.default_width().ok().map(|dw| dw.get())
+        Ok(self.default_width()?.get())
     }
 }
 
@@ -905,6 +918,13 @@ impl TryFromObject<'_> for BaseFont {
 /// > identified for the standard 14 fonts.
 #[derive(Debug, Clone, Copy)]
 pub struct FirstChar(u32);
+
+impl FirstChar {
+    /// Returns the first character code.
+    pub fn get(&self) -> u32 {
+        self.0
+    }
+}
 
 impl DictKey for FirstChar {
     const KEY: &'static [u8] = b"FirstChar";

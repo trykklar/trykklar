@@ -52,6 +52,9 @@ pub enum Error {
         /// The displayed object.
         found: String,
     },
+    /// Overflow occured.
+    #[error("overflow occured: {0}")]
+    Overflow(&'static str),
     /// PDF object is invalid.
     #[error("invalid PDF object: {0}")]
     InvalidPdfObject(&'static str),

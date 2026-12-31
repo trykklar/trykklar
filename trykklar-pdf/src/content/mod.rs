@@ -690,9 +690,7 @@ impl<'a> ContentWalker<'a> {
                 }
                 TextElement::Text(bytes) => {
                     for code in font.decode_string(bytes)? {
-                        let w = font
-                            .glyph_width(code)
-                            .ok_or(Error::InvalidPdfObject("glyph width unavailable"))?;
+                        let w = font.glyph_width(code)?;
                         let w_text = w * font_matrix.a;
                         let word = if single_byte && code == 32 { tw } else { 0.0 };
                         let advance = (w_text * tfs + tc + word) * th;
